@@ -38,7 +38,7 @@ function alerts(){
   // Chỉ cảnh báo CY Cut-off; SI chỉ lưu giờ, không cảnh báo
   (rows.containers||[]).forEach(x=>{
     const date=x.cutoff;
-    if(!date||['Hoàn tất','Đã xuất cảng'].includes(x.status))return;
+    if(!date||['Đã hạ cont','Hoàn tất','Đã xuất cảng'].includes(x.status))return;
     let left=days(date);
     let label=`${x.code} · CY · ${date}${x.cutoffTime?' · '+x.cutoffTime:''}`;
     if(left<0)a.push(['bad','CY Cut-off đã quá hạn',label]);
