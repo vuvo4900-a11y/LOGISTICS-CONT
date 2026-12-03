@@ -771,8 +771,10 @@ function saveLot(){
     L.dateIn=o.dateIn;L.packDate=o.packDate;if(!used){L.grade=o.grade;L.wh=o.wh}
     persist();say("#nMsg","Đã cập nhật lô "+L.id+".","good");resetLotForm();
   }else{
-    addLotTo(S,o);persist();
-    say("#nMsg","Đã thêm lô "+S.lots[S.lots.length-1].id+" ("+o.item+" loại "+o.grade+", "+fmtN(o.qty)+").","good");
+    var same=S.lots.filter(function(l){return l.item===o.item&&l.grade===o.grade&&l.wh===o.wh&&l.packDate===o.packDate&&l.dateIn===o.dateIn})[0];
+    if(same){same.qty+=o.qty;persist();say("#nMsg","Đã cộng "+fmtN(o.qty)+" vào lô "+same.id+" (cùng mã hàng, loại, kho, ngày đóng gói, ngày nhập) — còn "+fmtN(same.qty)+" nhập.","good")}
+    else{addLotTo(S,o);persist();
+    say("#nMsg","Đã thêm lô "+S.lots[S.lots.length-1].id+" ("+o.item+" loại "+o.grade+", "+fmtN(o.qty)+").","good")}
     $("#nQty").value="";$("#nItem").focus();
   }
   renderAll();
@@ -781,13 +783,14 @@ function renderLots(){
   var f=$("#nFilter").value.trim().toLowerCase(),u=usedMap();
   var rows=S.lots.slice().sort(function(a,b){return b.seq-a.seq}).filter(function(l){return!f||(l.item+" "+nameOf(l.item)+" "+l.wh+" "+l.id+" loại "+l.grade).toLowerCase().indexOf(f)>=0});
   if(!rows.length){$("#lotTable").innerHTML='<tr><td class="empty">Chưa có lô nào. Điền form phía trên để nhập lô đầu tiên. Lô tự được dọn khi ngày đóng gói của nó đã xuất hết hàng.</td></tr>';return}
+  var more=!f&&rows.length>100?rows.length-100:0;if(more)rows=rows.slice(0,100);
   $("#lotTable").innerHTML="<tr><th>Mã lô</th><th>Ngày nhập</th><th>Mã hàng</th><th>Tên hàng</th><th>Thị trường</th><th>Loại</th><th>Kho</th><th>Ngày đóng gói</th><th class='n'>Nhập</th><th class='n'>Đã xuất</th><th class='n'>Còn lại</th>"+(canEdit?"<th></th>":"")+"</tr>"+
     rows.map(function(l){
       var us=u[l.id]||0,rem=l.qty-us;
       return'<tr><td class="mono">'+esc(l.id)+"</td><td>"+fmtD(l.dateIn)+"</td><td><strong>"+esc(l.item)+"</strong></td><td>"+esc(nameOf(l.item))+"</td><td>"+esc(marketOf(l.item))+"</td><td>"+esc(l.grade)+"</td><td>"+esc(l.wh)+"</td><td>"+fmtD(l.packDate)+
         '</td><td class="n">'+fmtN(l.qty)+'</td><td class="n">'+fmtN(us)+'</td><td class="n">'+(rem>0?fmtN(rem):'<span class="pill warn">Hết</span>')+"</td>"+
         (canEdit?'<td><div class="row" style="flex-wrap:nowrap;gap:6px"><button class="btn sec sm" type="button" data-edit="'+esc(l.id)+'">Sửa</button><button class="btn danger sm" type="button" data-del="'+esc(l.id)+'">Xóa</button></div></td>':"")+"</tr>";
-    }).join("");
+    }).join("")+(more?'<tr><td class="empty" colspan="12">Đang hiện 100 lô mới nhất. Còn '+more+" lô cũ hơn: gõ vào ô tìm kiếm (mã hàng, kho, mã lô) để xem.</td></tr>":"");
 }
 
 /* ---------- THU HOẠCH ---------- */
@@ -956,7 +959,7 @@ var PAPER_CSS=".paper{background:#fff;color:#111;font-family:'Be Vietnam Pro',Ar
 ".paper table{width:100%;border-collapse:collapse}.paper th,.paper td{border:1px solid #888;padding:5px 8px;text-align:left;color:#111;background:#fff}.paper th{background:#eceff3}"+
 ".paper .n{text-align:right}.paper .tot td{font-weight:700;background:#f4f6f8}"+
 ".paper .warn{margin:10px 0;padding:6px 10px;background:#fde8e6;color:#8c1d16;border:1px solid #e3a8a3}"+
-".paper .wide{overflow-x:auto}.paper .sign{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:center;margin-top:26px}.paper .sign small{color:#666;display:block}.paper .sign div{min-height:80px}"+
+".paper .wide{overflow-x:auto}.paper .sign{display:flex;justify-content:flex-end;text-align:center;margin-top:26px}.paper .sign div{width:220px}.paper .sign small{color:#666;display:block}.paper .sign div{min-height:80px}"+
 "@media (max-width:520px){.paper .meta{grid-template-columns:1fr}.paper{padding:14px}}";
 var purposeName=function(e){return e.purpose==="huy"?"Xuất hủy":e.purpose==="ban"?"Xuất bán":"Xuất vô vú chuối"};
 var kindName=function(e){return e.kind==="nd"?"Nội địa · "+purposeName(e):"Xuất khẩu"+(e.market?" - "+e.market:"")};
@@ -969,7 +972,11 @@ function expStats(e){
   return{total:a+b,a:a,b:b,oldest:dates[0]||"",whs:Object.keys(org).sort(),names:Object.keys(nm),short:e.lines.reduce(function(s,l){return s+l.short},0)};
 }
 function groupByOrigin(e){
-  var rows=aggParts(expParts(e)),groups={},order=[];
+  var rows=[],ix={},nd=e.kind==="nd";
+  aggParts(expParts(e)).forEach(function(p){var k=p.origin+"|"+p.item+"|"+p.loc+(nd?"":"|"+p.packDate),r=ix[k];
+    if(r){r.qty+=p.qty;if(p.packDate<r.packDate)r.packDate=p.packDate}else{r=ix[k]={item:p.item,origin:p.origin,loc:p.loc,packDate:p.packDate,qty:p.qty};rows.push(r)}});
+  rows.sort(function(a,b){return a.item<b.item?-1:a.item>b.item?1:a.packDate<b.packDate?-1:0});
+  var groups={},order=[];
   rows.forEach(function(p){if(!groups[p.origin]){groups[p.origin]=[];order.push(p.origin)}groups[p.origin].push(p)});
   order.sort();
   return order.map(function(o){return{wh:o,rows:groups[o],sum:groups[o].reduce(function(s,p){return s+p.qty},0)}});
@@ -983,26 +990,25 @@ function phieuMarkup(e){
     (nd?"<div><span>Hình thức xuất:</span> <b>"+esc(purposeName(e))+"</b></div><div><span>Nơi nhận / ghi chú:</span> <b>"+esc(e.customer)+"</b></div><div><span>Biển số xe:</span> <b>"+esc(e.cont)+"</b></div>":"<div><span>Tên cont:</span> <b>"+esc(e.cont)+"</b></div>")+
     "<div><span>Người phụ trách:</span> <b>"+esc(e.person)+"</b></div>"+
     "<div><span>Tên hàng:</span> <b>"+esc(st.names.join(", "))+"</b></div>"+
-    "<div><span>Tổng số lượng:</span> <b>"+fmtN(st.total)+"</b> (A: "+fmtN(st.a)+" · B: "+fmtN(st.b)+")</div>"+
-    "<div><span>Ngày đóng gói cũ nhất:</span> <b>"+fmtD(st.oldest)+"</b></div><div><span>Kho đóng gói:</span> <b>"+esc(st.whs.join(", "))+"</b></div></div>";
+    "<div><span>Kho đóng gói:</span> <b>"+esc(st.whs.join(", "))+"</b></div></div>";
   if(st.short>0)h+='<div class="warn">Phiếu này thiếu '+fmtN(st.short)+" sản phẩm so với số lượng yêu cầu.</div>";
   var gs=groupByOrigin(e);
   gs.forEach(function(g){
-    h+="<h4>Kho đóng gói: "+esc(g.wh)+'</h4><table><tr><th>STT</th><th>Mã hàng</th><th>Ngày đóng gói</th><th class="n">Số lượng</th><th>Ghi chú</th></tr>'+
-      g.rows.map(function(p,i){return"<tr><td>"+(i+1)+"</td><td>"+esc(p.item)+"</td><td>"+fmtD(p.packDate)+'</td><td class="n">'+fmtN(p.qty)+"</td><td>"+(p.loc!==p.origin?"Lấy từ "+esc(p.loc):"")+"</td></tr>"}).join("")+
+    h+="<h4>Kho đóng gói: "+esc(g.wh)+'</h4><table><tr><th>STT</th><th>Mã hàng</th><th>'+(nd?"Ngày đóng gói cũ nhất":"Ngày đóng gói")+'</th><th class="n">'+(nd?"Tổng số lượng":"Số lượng")+'</th><th>Kho đóng gói</th></tr>'+
+      g.rows.map(function(p,i){return"<tr><td>"+(i+1)+"</td><td>"+esc(p.item)+"</td><td>"+fmtD(p.packDate)+'</td><td class="n">'+fmtN(p.qty)+"</td><td>"+esc(p.origin)+(p.loc!==p.origin?" (lấy từ "+esc(p.loc)+")":"")+"</td></tr>"}).join("")+
       '<tr class="tot"><td colspan="3" class="n">Cộng '+esc(g.wh)+'</td><td class="n">'+fmtN(g.sum)+"</td><td></td></tr></table>";
   });
   if(gs.length>1)h+='<table style="margin-top:10px"><tr class="tot"><td class="n">Tổng cộng '+gs.length+' kho</td><td class="n" style="width:140px">'+fmtN(st.total)+"</td></tr></table>";
-  h+='<div class="sign"><div><b>Người lập phiếu</b><small>(Ký, ghi rõ họ tên)</small></div><div><b>Thủ kho</b><small>(Ký, ghi rõ họ tên)</small></div><div><b>Người nhận / Tài xế</b><small>(Ký, ghi rõ họ tên)</small></div></div></div>';
+  h+='<div class="sign"><div><b>Người lập phiếu</b><small>(Ký, ghi rõ họ tên)</small></div></div></div>';
   return h;
 }
 function phieuText(e){
   var st=expStats(e),nd=e.kind==="nd",t=["PHIẾU YÊU CẦU XUẤT HÀNG "+e.id+" ("+kindName(e)+")","Ngày xuất: "+fmtD(e.date)];
   if(nd){t.push("Hình thức xuất: "+purposeName(e),"Nơi nhận: "+e.customer);if(e.cont)t.push("Biển số xe: "+e.cont)}else t.push("Cont: "+e.cont);
-  t.push("Người phụ trách: "+e.person,"Tên hàng: "+st.names.join(", "),"Tổng số lượng: "+fmtN(st.total)+" (A: "+fmtN(st.a)+", B: "+fmtN(st.b)+")","Ngày đóng gói cũ nhất: "+fmtD(st.oldest));
+  t.push("Người phụ trách: "+e.person,"Tên hàng: "+st.names.join(", "));
   groupByOrigin(e).forEach(function(g){
     t.push("","Kho đóng gói: "+g.wh+" ("+fmtN(g.sum)+")");
-    g.rows.forEach(function(p,i){t.push((i+1)+". "+p.item+" | đóng gói "+fmtD(p.packDate)+" | "+fmtN(p.qty)+(p.loc!==p.origin?" | lấy từ "+p.loc:""))});
+    g.rows.forEach(function(p,i){t.push((i+1)+". "+p.item+" | đóng gói "+(nd?"cũ nhất ":"")+fmtD(p.packDate)+" | "+fmtN(p.qty)+(p.loc!==p.origin?" | lấy từ "+p.loc:""))});
   });
   if(st.short>0)t.push("","THIẾU "+fmtN(st.short));
   return t.join("\n");
