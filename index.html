@@ -33,7 +33,30 @@ const setSync=t=>$('#sync').textContent=t;
 const init=()=>{if(SUPABASE_URL.startsWith('YOUR_')||SUPABASE_ANON_KEY.startsWith('YOUR_')){setSync('Chưa cấu hình Supabase');return false}sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);return true};
 async function load(){setSync('Đang đồng bộ…');let {data,error}=await sb.from('logistics_records').select('*').order('created_at',{ascending:false});if(error){setSync('Lỗi tải dữ liệu');alert(error.message);return}rows={};Object.keys(defs).forEach(k=>rows[k]=[]);(data||[]).forEach(r=>{if(rows[r.module])rows[r.module].push({...r.data,id:r.id})});setSync('● Đã đồng bộ');render();if(subscription)sb.removeChannel(subscription);subscription=sb.channel('logistics-live').on('postgres_changes',{event:'*',schema:'public',table:'logistics_records'},()=>loadQuiet()).subscribe()}
 async function loadQuiet(){let {data,error}=await sb.from('logistics_records').select('*').order('created_at',{ascending:false});if(error)return;rows={};Object.keys(defs).forEach(k=>rows[k]=[]);(data||[]).forEach(r=>{if(rows[r.module])rows[r.module].push({...r.data,id:r.id})});setSync('● Đã đồng bộ');render()}
-function alerts(){let a=[];(rows.containers||[]).forEach(x=>{[['SI',x.siCutoff],['VGM',x.vgmCutoff],['CY',x.cutoff]].forEach(([type,date])=>{if(!date||['Hoàn tất','Đã xuất cảng'].includes(x.status))return;let left=days(date),label=`${x.code} · ${type} · ${date}`;if(left<0)a.push(['bad',`${type} Cut-off đã quá hạn`,label]);else if(left<=2)a.push(['warn',`${type} Cut-off sắp đến hạn`,label])})});(rows.containers||[]).forEach(x=>{if(x.status==='Đã hạ cont'&&!x.unloadHistoryId)a.push(['warn','Thiếu lịch sử hạ container',x.code||'Container chưa có mã'])});return a}
+function alerts(){
+  let a=[];
+  // Kiểm tra các mốc Cut-off
+  (rows.containers||[]).forEach(x=>{
+    [['SI',x.siCutoff],['VGM',x.vgmCutoff],['CY',x.cutoff]].forEach(([type,date])=>{
+      if(!date||['Hoàn tất','Đã xuất cảng'].includes(x.status))return;
+      let left=days(date);
+      let label=`${x.code} · ${type} · ${date}`;
+      if(left<0)a.push(['bad',`${type} Cut-off đã quá hạn`,label]);
+      else if(left<=2)a.push(['warn',`${type} Cut-off sắp đến hạn`,label]);
+    });
+  });
+  // Đối chiếu với lịch sử hạ cont thực tế, không chỉ dựa vào unloadHistoryId
+  (rows.containers||[]).forEach(x=>{
+    if(x.status!=='Đã hạ cont')return;
+    const code=String(x.code||'').trim().toUpperCase();
+    const hasHistory=(rows.unloads||[]).some(h=>{
+      const historyCode=String(h.container||'').trim().toUpperCase();
+      return String(h.containerRecordId||'')===String(x.id) || (code && historyCode===code);
+    });
+    if(!hasHistory)a.push(['warn','Thiếu lịch sử hạ container',x.code||'Container chưa có mã']);
+  });
+  return a;
+}
 function days(d){return Math.ceil((new Date(d+'T00:00:00')-new Date(today()+'T00:00:00'))/86400000)}
 const count=k=>(rows[k]||[]).length;
 function tag(s){let c=/hoàn thành|hoàn tất|đã hạ|đã xuất|hoạt động/i.test(s||'')?'good':/trễ|quá hạn|không hạ/i.test(s||'')?'bad':/chờ|đang/i.test(s||'')?'warn':'';return `<span class="tag ${c}">${esc(s||'Chưa cập nhật')}</span>`}
