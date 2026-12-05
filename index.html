@@ -90,7 +90,7 @@ tr:last-child td{border:0}
 .wide td{overflow-wrap:break-word}
 .wide td b,.wide .nowrap{white-space:nowrap}
 .wide .sub{display:block;color:var(--muted);font-size:12px}
-.wide .cuttime{font-size:17px;font-weight:750;white-space:nowrap}
+.wide .cuttime{font-size:13px;font-weight:750;white-space:nowrap}
 .wide .tag{border-radius:8px}
 .wide .actions{flex-direction:column;align-items:flex-start;gap:4px}
 .wide .actions .link{text-align:left;white-space:nowrap}
@@ -186,7 +186,7 @@ const MODULES = {
     select('route', 'Tuyến / cảng đến', ['', ...ROUTES]),
     field('shipping', 'Hãng tàu'),
     field('vesselName', 'Tên tàu'),
-    ...cutoffFields('CY Cut-off', 'Giờ CY'),
+    ...cutoffFields('Giờ CY Cut-off','CY Cut-off'),
     field('driver', 'Tài xế'),
     field('yard', 'Kho / bãi hạ'),
     select('status', 'Trạng thái', ['Chưa lấy cont', 'Đã lấy cont', 'Đang đóng hàng', STATUS_UNLOADED, 'Hạ bãi ngoài', 'Đã đóng hàng']),
