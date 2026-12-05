@@ -185,7 +185,6 @@ const MODULES = {
     field('vesselName', 'Tên tàu'),
     ...cutoffFields('CY Cut-off', 'Giờ CY'),
     field('driver', 'Tài xế'),
-    field('plate', 'Biển số xe'),
     field('yard', 'Kho / bãi hạ'),
     select('status', 'Trạng thái', ['Chưa lấy cont', 'Đã lấy cont', 'Đang đóng hàng', STATUS_UNLOADED, 'Hạ bãi ngoài', 'Đã đóng hàng']),
     field('etd', 'ETD', 'date'),
@@ -195,7 +194,6 @@ const MODULES = {
   drivers: { title: 'Tài xế', icon: '♙', fields: [
     field('name', 'Họ tên tài xế', 'text', required),
     field('phone', 'Số điện thoại', 'tel'),
-    field('plate', 'Biển số xe'),
     select('specialty', 'Tuyến chuyên chạy', [...ROUTES, 'Nhiều tuyến']),
     field('company', 'Đơn vị vận tải'),
     select('status', 'Trạng thái', ['Đang hoạt động', 'Đang chạy xe', 'Nghỉ', 'Tạm ngưng']),
@@ -204,7 +202,6 @@ const MODULES = {
   dispatch: { title: 'Điều phối tài xế', icon: '🚛', fields: [
     field('date', 'Ngày điều xe', 'date', required),
     field('driver', 'Tài xế', 'text', required),
-    field('plate', 'Biển số xe'),
     select('route', 'Tuyến', ['', ...ROUTES]),
     field('container', 'Chọn container đã khai báo', 'container'),
     select('task', 'Công việc', ['Lấy cont', 'Ghép hàng', 'Lấy hàng nội địa', 'Để cont tại kho']),
@@ -220,8 +217,7 @@ const MODULES = {
     field('container', 'Mã container', 'text', required),
     select('route', 'Tuyến', ['', ...ROUTES]),
     field('driver', 'Tài xế'),
-    field('plate', 'Biển số xe'),
-    field('yard', 'Kho / bãi hạ'),
+        field('yard', 'Kho / bãi hạ'),
     field('booking', 'Booking'),
     select('status', 'Kết quả', [RESULT_SUCCESS, 'Chờ hạ', 'Không hạ được', 'Đổi lịch']),
     note
