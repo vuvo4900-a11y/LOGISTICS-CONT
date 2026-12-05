@@ -82,6 +82,19 @@ tr:last-child td{border:0}
 .login .field{margin:14px 0}
 .login .btn{width:100%}
 
+/* Bảng container: rộng hết màn hình, cho xuống dòng */
+.wrap.wide{max-width:none;padding:20px 12px}
+.wide .panel{padding:12px}
+.wide table{white-space:normal;font-size:13px}
+.wide th,.wide td{padding:9px 6px;vertical-align:top}
+.wide td{overflow-wrap:break-word}
+.wide td b,.wide .nowrap{white-space:nowrap}
+.wide .sub{display:block;color:var(--muted);font-size:12px}
+.wide .tag{border-radius:8px}
+.wide .actions{flex-direction:column;align-items:flex-start;gap:4px}
+.wide .actions .link{text-align:left;white-space:nowrap}
+.wide .notecell{min-width:90px;max-width:220px}
+
 @media(max-width:850px){
   .wrap{padding:22px 16px}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -165,6 +178,7 @@ const MODULES = {
   containers: { title: 'Container', icon: '▣', fields: [
     field('code', 'Mã container', 'text', required),
     field('booking', 'Số booking', 'bookingref'),
+    field('pickupDate', 'Ngày lấy cont', 'date'),
     select('bookDelay', 'Tình trạng book', ['Bình thường', 'Delay']),
     select('route', 'Tuyến / cảng đến', ['', ...ROUTES]),
     field('shipping', 'Hãng tàu'),
@@ -277,7 +291,12 @@ async function reload() {
     const records = await fetchAll();
     if (sequence !== loadSequence || !state.signedIn) return true; // đã có lần tải mới hơn
     const rows = emptyRows();
-    records.forEach(r => rows[r.module]?.push({ ...r.data, id: r.id }));
+    records.forEach(r => {
+      const row = { ...r.data, id: r.id };
+      // Cont nhập trước khi có ô "Ngày lấy cont": tạm lấy ngày nhập
+      if (r.module === 'containers' && !row.pickupDate && r.created_at) row.pickupDate = isoDate(new Date(r.created_at));
+      rows[r.module]?.push(row);
+    });
     state.rows = rows;
     setSync('● Đã đồng bộ');
     render();
@@ -466,7 +485,8 @@ function statusTag(status) {
 const columnsOf = module => MODULES[module].fields.filter(f => f.type !== 'textarea');
 
 function tableHTML(module) {
-  const columns = columnsOf(module);
+  const columns = module === 'containers' ? CONTAINER_COLUMNS
+    : columnsOf(module).map(f => [f.label, row => f.name === 'status' ? statusTag(row.status) : esc(row[f.name] || '—')]);
   const keyword = state.search.trim().toLowerCase();
   const searchable = MODULES[module].fields.map(f => f.name);
   const isBooking = module === 'bookings';
@@ -479,7 +499,7 @@ function tableHTML(module) {
     !keyword || searchable.some(name => String(row[name] ?? '').toLowerCase().includes(keyword)));
 
   const rowHTML = row => `<tr>
-    ${columns.map(f => `<td>${f.name === 'status' ? statusTag(row.status) : esc(row[f.name] || '—')}</td>`).join('')}
+    ${columns.map(([, cell]) => `<td>${cell(row)}</td>`).join('')}
     ${isBooking ? `<td>${esc(containerOf(row.booking)?.code || '—')}</td>` : ''}
     <td><div class="actions" data-id="${esc(row.id)}">
       <button class="link" data-action="edit">Sửa</button>
@@ -492,26 +512,45 @@ function tableHTML(module) {
   const emptyText = keyword ? 'Không tìm thấy bản ghi phù hợp.'
     : isBooking && state.rows.bookings.length ? 'Tất cả Booking đã có cont.' : 'Chưa có dữ liệu. Nhấn “Thêm mới” để bắt đầu.';
   return `<div class="tablewrap"><table>
-    <thead><tr>${columns.map(f => `<th>${f.label}</th>`).join('')}${isBooking ? '<th>Mã cont</th>' : ''}<th>Thao tác</th></tr></thead>
+    <thead><tr>${columns.map(([label]) => `<th>${label}</th>`).join('')}${isBooking ? '<th>Mã cont</th>' : ''}<th>Thao tác</th></tr></thead>
     <tbody>${body || `<tr><td colspan="${columns.length + (isBooking ? 2 : 1)}" class="empty">${emptyText}</td></tr>`}</tbody>
   </table></div><p class="muted small">${data.length} bản ghi</p>`;
 }
 
 const shortDate = s => s.split('-').reverse().join('/');
 
-// Nhóm theo tuần (Thứ 2 – Chủ nhật) của CY Cut-off, tuần gần nhất ở trên
+// Gộp các thông tin liên quan vào một cột để xem được toàn bộ
+const dateText = v => v ? `<span class="nowrap">${esc(shortDate(v))}</span>` : '—';
+const two = (first, second) => `${first}${second ? `<span class="sub">${second}</span>` : ''}`;
+const CONTAINER_COLUMNS = [
+  ['Mã cont', c => `<b>${esc(c.code || '—')}</b>`],
+  ['Booking', c => two(esc(c.booking || '—'), c.bookDelay === 'Delay' ? '<span class="tag bad">Delay</span>' : esc(c.bookDelay))],
+  ['Ngày lấy', c => dateText(c.pickupDate)],
+  ['Tuyến', c => esc(c.route || '—')],
+  ['Hãng / Tên tàu', c => two(esc(c.shipping || '—'), esc(c.vesselName))],
+  ['CY Cut-off', c => two(dateText(c.cutoff), esc(c.cutoffTime))],
+  ['SI Cut-off', c => two(dateText(c.siCutoff), esc(c.siTime))],
+  ['Free điện', c => esc(c.freeElectricTime || '—')],
+  ['Tài xế / Xe', c => two(esc(c.driver || '—'), esc(c.plate))],
+  ['Kho / bãi', c => esc(c.yard || '—')],
+  ['ETD / ETA', c => two(dateText(c.etd), c.eta ? 'ETA ' + dateText(c.eta) : '')],
+  ['Trạng thái', c => statusTag(c.status)],
+  ['Ghi chú', c => `<div class="notecell">${esc(c.note || '—')}</div>`]
+];
+
+// Nhóm theo tuần (Thứ 2 – Chủ nhật) của ngày lấy cont, tuần cũ ở trên
 function weekGroupsHTML(data, rowHTML, span) {
-  const key = c => `${c.cutoff || '9999'} ${c.cutoffTime || ''}`;
+  const key = c => `${c.pickupDate || '9999'} ${c.cutoff || '9999'} ${c.cutoffTime || ''}`;
   const groups = new Map();
   [...data].sort((a, b) => key(a).localeCompare(key(b))).forEach(c => {
-    const week = c.cutoff ? mondayOf(c.cutoff) : '';
+    const week = c.pickupDate ? mondayOf(c.pickupDate) : '';
     if (!groups.has(week)) groups.set(week, []);
     groups.get(week).push(c);
   });
   return [...groups].map(([week, list]) => {
     const label = week
       ? `Tuần ${shortDate(week)} – ${shortDate(addDays(week, 6))}${week === mondayOf(today()) ? ' (tuần này)' : ''}`
-      : 'Chưa có CY Cut-off';
+      : 'Chưa có ngày lấy cont';
     return `<tr><th colspan="${span}">📅 ${label} · ${list.length} cont</th></tr>${list.map(rowHTML).join('')}`;
   }).join('');
 }
@@ -623,6 +662,7 @@ function render() {
   const focusId = $('#app').contains(active) ? active.id : '';
   const caret = focusId === 'search' ? active.selectionStart : null;
 
+  $('#app').classList.toggle('wide', state.page === 'containers');
   $('#app').innerHTML = MODULES[state.page] ? VIEWS.module(state.page) : VIEWS[state.page]();
 
   if (focusId) {
@@ -678,7 +718,8 @@ function inputHTML(f, record) {
 
 function openForm(module, id = null, prefill = {}) {
   const m = MODULES[module];
-  const record = { ...(id ? findRow(module, id) : {}), ...prefill };
+  const defaults = !id && module === 'containers' ? { pickupDate: today() } : {};
+  const record = { ...defaults, ...(id ? findRow(module, id) : {}), ...prefill };
 
   openModal(`${id ? 'Chỉnh sửa' : 'Thêm'} ${m.title}`, `
     <div class="formgrid">${m.fields.map(f => `<div class="${f.type === 'textarea' ? 'full' : ''}">
