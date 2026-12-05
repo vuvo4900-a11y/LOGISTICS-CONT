@@ -160,8 +160,8 @@ const select = (name, label, options) => field(name, label, 'select', { options 
 const required = { required: true };
 const note = field('note', 'Ghi chú', 'textarea');
 const cutoffFields = (cyLabel, cyTimeLabel) => [
-  field('cutoff', cyLabel, 'date'),
   field('cutoffTime', cyTimeLabel, 'time'),
+  field('cutoff', cyLabel, 'date'),
   field('freeElectricTime', 'Thời gian free điện'),
   field('siCutoff', 'Ngày SI Cut-off', 'date'),
   field('siTime', 'Giờ SI Cut-off', 'time')
