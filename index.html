@@ -1,104 +1,798 @@
 <!doctype html>
 <html lang="vi">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Logistics Desk</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--navy:#162641;--blue:#2e5fd0;--bg:#f3f5f9;--white:#fff;--ink:#172235;--muted:#778394;--line:#e2e7ee;--amber:#d39129;--red:#c44350;--green:#218764;--pale:#e9f0ff}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif}
-button,input,select,textarea{font:inherit}button{cursor:pointer}.top{background:var(--navy);color:#fff;min-height:82px;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;gap:15px}.brand h1{font-size:22px;margin:0;font-weight:750}.brand p{margin:3px 0 0;color:#c4cede;font-size:13px}.topright{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.topbtn{border:1px solid #52617a;background:#253957;color:#fff;border-radius:10px;padding:10px 15px;font-weight:650}.nav{display:flex;gap:5px;overflow:auto;background:#fff;border-bottom:1px solid var(--line);padding:14px 20px}.nav button{border:0;background:transparent;padding:11px 17px;border-radius:10px;color:#596575;font-weight:650;white-space:nowrap}.nav button.active{background:#e9f0ff;color:#2857bc}.wrap{max-width:1500px;margin:auto;padding:30px 28px}.heading{margin-bottom:20px}.heading h2{margin:0;font-size:27px}.heading p{margin:4px 0;color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin:20px 0 22px}.stat{background:#fff;border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:16px;padding:20px 20px;min-height:122px}.stat.amber{border-left-color:var(--amber)}.stat.red{border-left-color:var(--red)}.stat.green{border-left-color:var(--green)}.stat span{color:var(--muted)}.stat strong{display:block;font-size:32px;margin-top:9px;line-height:1.1}.columns{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(260px,1fr);gap:18px}.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}.panel h3{font-size:18px;margin:0 0 15px}.panelhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:15px}.btn{border:1px solid #d8dee8;background:#fff;color:#263448;padding:9px 13px;border-radius:9px;font-weight:650}.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}.btn.light{background:#f6f8fc}.btn.danger{color:var(--red)}.alertbox{padding:13px;border:1px solid #cce9dc;background:#effaf5;border-radius:11px;color:#254d3d}.alertitem{padding:12px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}.alertitem:last-child{border:0}.driver{padding:12px 0;border-bottom:1px solid var(--line)}.driver:last-child{border:0}.driver b{font-size:15px}.muted{color:var(--muted)}.small{font-size:12px}.tag{display:inline-block;padding:4px 9px;border-radius:30px;background:#eef1f6;font-size:11px;font-weight:650}.tag.good{background:#e5f5ee;color:#18734f}.tag.warn{background:#fff3df;color:#9a5a08}.tag.bad{background:#fdebed;color:#b32e3d}.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}.toolbar input,.toolbar select{max-width:280px}input,select,textarea{width:100%;border:1px solid #dce2eb;border-radius:9px;padding:10px;background:#fff;color:var(--ink)}label{display:block;font-size:12px;font-weight:700;color:#657184;margin-bottom:5px}.tablewrap{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px}th,td{padding:12px 11px;text-align:left;border-bottom:1px solid var(--line)}th{background:#f8f9fc;color:#6d7888;font-size:12px}tr:last-child td{border:0}.actions{display:flex;gap:9px}.link{border:0;background:none;color:var(--blue);text-decoration:underline;padding:0}.empty{padding:28px;text-align:center;color:var(--muted)}.modal{position:fixed;inset:0;background:#111d32a8;display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}.modalbox{background:#fff;border-radius:16px;padding:22px;width:min(720px,100%);max-height:92vh;overflow:auto}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.full{grid-column:1/-1}.foot{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}.login{max-width:430px;margin:8vh auto;background:#fff;padding:28px;border-radius:18px;border:1px solid var(--line);box-shadow:0 12px 40px #17223512}.login h2{margin:0 0 5px}.login .field{margin:14px 0}.notice{padding:12px;background:#fff5e8;border:1px solid #f3dfbd;border-radius:10px;color:#7b511b;font-size:13px}.footer{text-align:center;color:#8993a1;font-size:11px;padding:25px}.hidden{display:none!important}.sync{font-size:12px;color:#d5e2f3}.mobilemenu{display:none}
-@media(max-width:850px){.wrap{padding:22px 16px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.columns{grid-template-columns:1fr}.top{padding:12px 15px}.nav{padding:9px}.nav button{padding:10px 12px}}
-@media(max-width:520px){.stats{gap:9px}.stat{padding:14px;min-height:100px}.stat strong{font-size:27px}.heading h2{font-size:23px}.formgrid{grid-template-columns:1fr}.full{grid-column:auto}.topright{width:100%}.topbtn{padding:8px 10px}}
-</style></head>
+:root{--navy:#162641;--blue:#2e5fd0;--bg:#f3f5f9;--ink:#172235;--muted:#778394;--line:#e2e7ee;--amber:#d39129;--red:#c44350;--green:#218764}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+
+/* Khung trang */
+.top{background:var(--navy);color:#fff;min-height:82px;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.brand h1{font-size:22px;margin:0;font-weight:750}
+.brand p{margin:3px 0 0;color:#c4cede;font-size:13px}
+.topright{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.topbtn{border:1px solid #52617a;background:#253957;color:#fff;border-radius:10px;padding:10px 15px;font-weight:650}
+.sync{font-size:12px;color:#d5e2f3}
+.nav{display:flex;gap:5px;overflow:auto;background:#fff;border-bottom:1px solid var(--line);padding:14px 20px}
+.nav button{border:0;background:transparent;padding:11px 17px;border-radius:10px;color:#596575;font-weight:650;white-space:nowrap}
+.nav button.active{background:#e9f0ff;color:#2857bc}
+.wrap{max-width:1500px;margin:auto;padding:30px 28px}
+.footer{text-align:center;color:#8993a1;font-size:11px;padding:25px}
+
+/* Nội dung */
+.heading{margin-bottom:20px}
+.heading h2{margin:0;font-size:27px}
+.heading p{margin:4px 0;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin:20px 0 22px}
+.stat{background:#fff;border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:16px;padding:20px;min-height:122px}
+.stat.amber{border-left-color:var(--amber)}
+.stat.red{border-left-color:var(--red)}
+.stat.green{border-left-color:var(--green)}
+.stat span{color:var(--muted)}
+.stat strong{display:block;font-size:32px;margin-top:9px;line-height:1.1}
+.stat strong.date{font-size:18px}
+.columns{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(260px,1fr);gap:18px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}
+.panel+.panel{margin-top:14px}
+.columns>.panel+.panel{margin-top:0}
+.panel h3{font-size:18px;margin:0 0 15px}
+.panelhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:15px}
+.panelhead h2,.panelhead h3{margin:0}
+.alertbox{padding:13px;border:1px solid #cce9dc;background:#effaf5;border-radius:11px;color:#254d3d}
+.alertitem{padding:12px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}
+.driver{padding:12px 0;border-bottom:1px solid var(--line)}
+.alertitem:last-child,.driver:last-child{border:0}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+
+/* Bảng, nút, biểu mẫu */
+.btn{border:1px solid #d8dee8;background:#fff;color:#263448;padding:9px 13px;border-radius:9px;font-weight:650}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.tag{display:inline-block;padding:4px 9px;border-radius:30px;background:#eef1f6;font-size:11px;font-weight:650}
+.tag.good{background:#e5f5ee;color:#18734f}
+.tag.warn{background:#fff3df;color:#9a5a08}
+.tag.bad{background:#fdebed;color:#b32e3d}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:end;margin:14px 0}
+.toolbar input{max-width:280px}
+input,select,textarea{width:100%;border:1px solid #dce2eb;border-radius:9px;padding:10px;background:#fff;color:var(--ink)}
+label{display:block;font-size:12px;font-weight:700;color:#657184;margin-bottom:5px}
+.tablewrap{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px}
+th,td{padding:12px 11px;text-align:left;border-bottom:1px solid var(--line)}
+th{background:#f8f9fc;color:#6d7888;font-size:12px}
+tr:last-child td{border:0}
+.actions{display:flex;gap:9px}
+.link{border:0;background:none;color:var(--blue);text-decoration:underline;padding:0}
+.modal{position:fixed;inset:0;background:#111d32a8;display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modalbox{background:#fff;border-radius:16px;padding:22px;width:min(720px,100%);max-height:92vh;overflow:auto}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.full{grid-column:1/-1}
+.foot{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
+.login{display:block;max-width:430px;margin:8vh auto;background:#fff;padding:28px;border-radius:18px;border:1px solid var(--line);box-shadow:0 12px 40px #17223512}
+.login h2{margin:0 0 5px}
+.login .field{margin:14px 0}
+.login .btn{width:100%}
+
+@media(max-width:850px){
+  .wrap{padding:22px 16px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .columns{grid-template-columns:1fr}
+  .top{padding:12px 15px}
+  .nav{padding:9px}
+  .nav button{padding:10px 12px}
+}
+@media(max-width:520px){
+  .stats{gap:9px}
+  .stat{padding:14px;min-height:100px}
+  .stat strong{font-size:27px}
+  .heading h2{font-size:23px}
+  .formgrid{grid-template-columns:1fr}
+  .full{grid-column:auto}
+  .topright{width:100%}
+  .topbtn{padding:8px 10px}
+}
+</style>
+</head>
 <body>
-<header class="top"><div class="brand"><h1>▣ Logistics Desk</h1><p>Quản lý container · cut-off · điều phối tài xế · lịch sử hạ</p></div><div class="topright"><span id="sync" class="sync">Chưa kết nối dữ liệu</span><button class="topbtn" id="notify">Bật thông báo</button><button class="topbtn hidden" id="logout">Đăng xuất</button></div></header>
-<nav class="nav hidden" id="nav"></nav><main id="app"><div class="login"><h2>Đăng nhập Logistics Desk</h2><p class="muted">Sử dụng tài khoản chung của team.</p><div class="notice">Cần cấu hình Supabase trước khi đăng nhập. Xem hướng dẫn trong README.md.</div><div class="field"><label>Email</label><input id="email" type="email" autocomplete="username" placeholder="team@company.com"></div><div class="field"><label>Mật khẩu</label><input id="password" type="password" autocomplete="current-password"></div><button class="btn primary" id="login" style="width:100%">Đăng nhập</button><p id="loginmsg" class="small muted"></p></div></main>
-<div id="modal"></div><div class="footer">LOGISTICS DESK · TEAM WORKSPACE · SHARED DATABASE</div>
+<header class="top">
+  <div class="brand"><h1>▣ Logistics Desk</h1><p>Quản lý container · cut-off · điều phối tài xế · lịch sử hạ</p></div>
+  <div class="topright">
+    <span id="sync" class="sync">Chưa kết nối dữ liệu</span>
+    <button class="topbtn" id="notify">Bật thông báo</button>
+    <button class="topbtn hidden" id="logout">Đăng xuất</button>
+  </div>
+</header>
+<nav class="nav hidden" id="nav"></nav>
+<main id="app" class="wrap">
+  <form class="login" id="loginform">
+    <h2>Đăng nhập Logistics Desk</h2>
+    <p class="muted">Sử dụng tài khoản chung của team.</p>
+    <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="username" placeholder="team@company.com" required></div>
+    <div class="field"><label for="password">Mật khẩu</label><input id="password" type="password" autocomplete="current-password" required></div>
+    <button class="btn primary">Đăng nhập</button>
+    <p id="loginmsg" class="small muted"></p>
+  </form>
+</main>
+<div id="modal"></div>
+<div class="footer">LOGISTICS DESK · TEAM WORKSPACE · SHARED DATABASE</div>
+
 <script>
-(()=>{
-const SUPABASE_URL="https://ytreunyxroiudrhdzfuc.supabase.co";
-const SUPABASE_ANON_KEY="sb_publishable_cxVrkkDhXRmTuOZAHGyeAw_GsoRUowc";
-const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const localDate=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-const today=()=>localDate(new Date());
-const defs={
- bookings:{title:'Thông tin Booking',icon:'📑',fields:[['booking','Số Booking','text',1],['shipping','Hãng tàu','text'],['vesselName','Tên tàu','text'],['route','Cảng đến','select',['Shanghai','Kobe','Busan','Yokohama','HongKong','Khác']],['cutoff','Ngày CY Cut-off','date'],['cutoffTime','Giờ CY Cut-off','time'],['freeElectricTime','Thời gian free điện','text'],['siCutoff','Ngày SI Cut-off','date'],['siTime','Giờ SI Cut-off','time'],['note','Ghi chú','textarea']]},
- containers:{title:'Container',icon:'▣',fields:[['code','Mã container','text',1],['booking','Số booking','bookingref'],['bookDelay','Tình trạng book','select',['Bình thường','Delay']],['route','Tuyến / cảng đến','select',['Shanghai','Kobe','Busan','Yokohama','HongKong','Khác']],['shipping','Hãng tàu','text'],['vesselName','Tên tàu','text'],['cutoff','CY Cut-off','date'],['cutoffTime','Giờ CY','time'],['freeElectricTime','Thời gian free điện','text'],['siCutoff','Ngày SI Cut-off','date'],['siTime','Giờ SI Cut-off','time'],['driver','Tài xế','text'],['plate','Biển số xe','text'],['yard','Kho / bãi hạ','text'],['status','Trạng thái','select',['Chưa lấy cont','Đã lấy cont','Đang đóng hàng','Đã hạ cont','Hạ bãi ngoài','Đã đóng hàng']],['etd','ETD','date'],['eta','ETA','date'],['note','Ghi chú','textarea']]},
- drivers:{title:'Tài xế',icon:'♙',fields:[['name','Họ tên tài xế','text',1],['phone','Số điện thoại','tel'],['plate','Biển số xe','text'],['specialty','Tuyến chuyên chạy','select',['Shanghai','Kobe','Busan','NHT','Nhiều tuyến','Khác']],['company','Đơn vị vận tải','text'],['status','Trạng thái','select',['Đang hoạt động','Đang chạy xe','Nghỉ','Tạm ngưng']],['note','Ghi chú','textarea']]},
- dispatch:{title:'Điều phối tài xế',icon:'🚛',fields:[['date','Ngày điều xe','date',1],['driver','Tài xế','text',1],['plate','Biển số xe','text'],['route','Tuyến','select',['Shanghai','Kobe','Busan','Nội địa','Yokohama','HongKong','Khác']],['container','Chọn container đã khai báo','container'],['task','Công việc','select',['Ghép hàng','Lấy hàng nội địa','Để cont tại kho']],['from','Điểm đi','text'],['to','Điểm đến','text'],['time','Giờ dự kiến','time'],['status','Trạng thái','select',['Chờ điều xe','Đã điều xe','Đang chạy','Hoàn thành','Hủy']],['note','Ghi chú','textarea']]},
- unloads:{title:'Lịch sử hạ container',icon:'📦',fields:[['date','Ngày hạ cont','date',1],['time','Giờ hạ','time'],['container','Mã container','text',1],['route','Tuyến','select',['Shanghai','Kobe','Busan','Nội địa','Yokohama','HongKong','Khác']],['driver','Tài xế','text'],['plate','Biển số xe','text'],['yard','Kho / bãi hạ','text'],['booking','Booking','text'],['status','Kết quả','select',['Đã hạ thành công','Chờ hạ','Không hạ được','Đổi lịch']],['note','Ghi chú','textarea']]},
+(() => {
+'use strict';
+
+/* ───────── Cấu hình ───────── */
+const SUPABASE_URL = 'https://ytreunyxroiudrhdzfuc.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_cxVrkkDhXRmTuOZAHGyeAw_GsoRUowc';
+const TABLE = 'logistics_records';
+const PAGE_SIZE = 1000;
+
+const STATUS_UNLOADED = 'Đã hạ cont';
+const RESULT_SUCCESS = 'Đã hạ thành công';
+const MISSING_HISTORY = 'Thiếu lịch sử hạ container';
+
+const PORTS = ['Shanghai', 'Kobe', 'Busan', 'Yokohama', 'HongKong', 'Khác'];
+const TRIP_ROUTES = ['Shanghai', 'Kobe', 'Busan', 'Nội địa', 'Yokohama', 'HongKong', 'Khác'];
+
+const field = (name, label, type = 'text', extra = {}) => ({ name, label, type, ...extra });
+const select = (name, label, options) => field(name, label, 'select', { options });
+const required = { required: true };
+const note = field('note', 'Ghi chú', 'textarea');
+const cutoffFields = (cyLabel, cyTimeLabel) => [
+  field('cutoff', cyLabel, 'date'),
+  field('cutoffTime', cyTimeLabel, 'time'),
+  field('freeElectricTime', 'Thời gian free điện'),
+  field('siCutoff', 'Ngày SI Cut-off', 'date'),
+  field('siTime', 'Giờ SI Cut-off', 'time')
+];
+
+const MODULES = {
+  bookings: { title: 'Thông tin Booking', icon: '📑', fields: [
+    field('booking', 'Số Booking', 'text', required),
+    field('shipping', 'Hãng tàu'),
+    field('vesselName', 'Tên tàu'),
+    select('route', 'Cảng đến', PORTS),
+    ...cutoffFields('Ngày CY Cut-off', 'Giờ CY Cut-off'),
+    note
+  ] },
+  containers: { title: 'Container', icon: '▣', fields: [
+    field('code', 'Mã container', 'text', required),
+    field('booking', 'Số booking', 'bookingref'),
+    select('bookDelay', 'Tình trạng book', ['Bình thường', 'Delay']),
+    select('route', 'Tuyến / cảng đến', PORTS),
+    field('shipping', 'Hãng tàu'),
+    field('vesselName', 'Tên tàu'),
+    ...cutoffFields('CY Cut-off', 'Giờ CY'),
+    field('driver', 'Tài xế'),
+    field('plate', 'Biển số xe'),
+    field('yard', 'Kho / bãi hạ'),
+    select('status', 'Trạng thái', ['Chưa lấy cont', 'Đã lấy cont', 'Đang đóng hàng', STATUS_UNLOADED, 'Hạ bãi ngoài', 'Đã đóng hàng']),
+    field('etd', 'ETD', 'date'),
+    field('eta', 'ETA', 'date'),
+    note
+  ] },
+  drivers: { title: 'Tài xế', icon: '♙', fields: [
+    field('name', 'Họ tên tài xế', 'text', required),
+    field('phone', 'Số điện thoại', 'tel'),
+    field('plate', 'Biển số xe'),
+    select('specialty', 'Tuyến chuyên chạy', ['Shanghai', 'Kobe', 'Busan', 'NHT', 'Nhiều tuyến', 'Khác']),
+    field('company', 'Đơn vị vận tải'),
+    select('status', 'Trạng thái', ['Đang hoạt động', 'Đang chạy xe', 'Nghỉ', 'Tạm ngưng']),
+    note
+  ] },
+  dispatch: { title: 'Điều phối tài xế', icon: '🚛', fields: [
+    field('date', 'Ngày điều xe', 'date', required),
+    field('driver', 'Tài xế', 'text', required),
+    field('plate', 'Biển số xe'),
+    select('route', 'Tuyến', TRIP_ROUTES),
+    field('container', 'Chọn container đã khai báo', 'container'),
+    select('task', 'Công việc', ['Ghép hàng', 'Lấy hàng nội địa', 'Để cont tại kho']),
+    field('from', 'Điểm đi'),
+    field('to', 'Điểm đến'),
+    field('time', 'Giờ dự kiến', 'time'),
+    select('status', 'Trạng thái', ['Chờ điều xe', 'Đã điều xe', 'Đang chạy', 'Hoàn thành', 'Hủy']),
+    note
+  ] },
+  unloads: { title: 'Lịch sử hạ container', icon: '📦', fields: [
+    field('date', 'Ngày hạ cont', 'date', required),
+    field('time', 'Giờ hạ', 'time'),
+    field('container', 'Mã container', 'text', required),
+    select('route', 'Tuyến', TRIP_ROUTES),
+    field('driver', 'Tài xế'),
+    field('plate', 'Biển số xe'),
+    field('yard', 'Kho / bãi hạ'),
+    field('booking', 'Booking'),
+    select('status', 'Kết quả', [RESULT_SUCCESS, 'Chờ hạ', 'Không hạ được', 'Đổi lịch']),
+    note
+  ] }
 };
-const tabs=[['dashboard','Tổng quan'],['bookings','Thông tin Booking'],['containers','Container & Cut-off'],['drivers','Tài xế'],['dispatch','Điều phối xe'],['unloads','Lịch sử hạ cont'],['weekly','Thống kê tuần'],['alerts','Cảnh báo'],['settings','Cài đặt']];
-let sb=null,session=null,page='dashboard',rows={},search='',subscription=null;
-const setSync=t=>$('#sync').textContent=t;
-const init=()=>{if(SUPABASE_URL.startsWith('YOUR_')||SUPABASE_ANON_KEY.startsWith('YOUR_')){setSync('Chưa cấu hình Supabase');return false}sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);return true};
-async function load(){setSync('Đang đồng bộ…');let {data,error}=await sb.from('logistics_records').select('*').order('created_at',{ascending:false});if(error){setSync('Lỗi tải dữ liệu');alert(error.message);return}rows={};Object.keys(defs).forEach(k=>rows[k]=[]);(data||[]).forEach(r=>{if(rows[r.module])rows[r.module].push({...r.data,id:r.id})});setSync('● Đã đồng bộ');render();if(subscription)sb.removeChannel(subscription);subscription=sb.channel('logistics-live').on('postgres_changes',{event:'*',schema:'public',table:'logistics_records'},()=>loadQuiet()).subscribe()}
-async function loadQuiet(){let {data,error}=await sb.from('logistics_records').select('*').order('created_at',{ascending:false});if(error)return;rows={};Object.keys(defs).forEach(k=>rows[k]=[]);(data||[]).forEach(r=>{if(rows[r.module])rows[r.module].push({...r.data,id:r.id})});setSync('● Đã đồng bộ');render()}
-function alerts(){
-  let a=[];
-  // Chỉ cảnh báo CY Cut-off; SI chỉ lưu giờ, không cảnh báo
-  (rows.containers||[]).forEach(x=>{
-    const date=x.cutoff;
-    if(!date||['Đã hạ cont','Xong'].includes(x.status))return;
-    let left=days(date);
-    let label=`${x.code} · CY · ${date}${x.cutoffTime?' · '+x.cutoffTime:''}`;
-    if(left<0)a.push(['bad','CY Cut-off đã quá hạn',label]);
-    else if(left<=2)a.push(['warn','CY Cut-off sắp đến hạn',label]);
-  });
-  // Đối chiếu với lịch sử hạ cont thực tế, không chỉ dựa vào unloadHistoryId
-  (rows.containers||[]).forEach(x=>{
-    if(x.status!=='Đã hạ cont')return;
-    const code=String(x.code||'').trim().toUpperCase();
-    const hasHistory=(rows.unloads||[]).some(h=>{
-      const historyCode=String(h.container||'').trim().toUpperCase();
-      return String(h.containerRecordId||'')===String(x.id) || (code && historyCode===code);
-    });
-    if(!hasHistory)a.push(['warn','Thiếu lịch sử hạ container',x.code||'Container chưa có mã']);
-  });
-  return a;
-}
-function days(d){return Math.ceil((new Date(d+'T00:00:00')-new Date(today()+'T00:00:00'))/86400000)}
-function mondayOf(date){let d=new Date(date+'T00:00:00');let day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return localDate(d)}
-function addDays(date,n){let d=new Date(date+'T00:00:00');d.setDate(d.getDate()+n);return localDate(d)}
-function weeklyReport(start,end){
-  // Thống kê theo lịch sử hạ cont thành công để phản ánh số container đã chạy thực tế.
-  const records=(rows.unloads||[]).filter(x=>x.date>=start&&x.date<=end&&x.status==='Đã hạ thành công');
-  const routes=['Shanghai','Kobe','Busan','NHT','Khác'];
-  const counts=routes.map(route=>({route,count:records.filter(x=>(x.route||'Khác')===route).length}));
-  const other=records.filter(x=>!routes.slice(0,4).includes(x.route||'Khác')).length;
-  counts[4].count=other;
-  const dynamic=[...new Set(records.map(x=>x.route||'Khác'))].filter(r=>!routes.includes(r)).map(route=>({route,count:records.filter(x=>x.route===route).length}));
-  return `<div class="heading"><h2>Thống kê số cont theo tuần</h2><p>Tổng hợp số container đã hạ thành công và phân bổ theo từng tuyến</p></div><div class="panel"><div class="toolbar" style="align-items:end"><div style="min-width:180px"><label>Từ ngày</label><input id="weekstart" type="date" value="${esc(start)}"></div><div style="min-width:180px"><label>Đến ngày</label><input id="weekend" type="date" value="${esc(end)}"></div><div class="muted small" style="padding:10px 0">Khoảng thống kê: ${esc(start)} đến ${esc(end)}</div></div><div class="stats"><div class="stat green"><span>Tổng cont đã chạy trong tuần</span><strong>${records.length}</strong></div><div class="stat"><span>Số tuyến có phát sinh</span><strong>${counts.concat(dynamic).filter(x=>x.count>0).length}</strong></div><div class="stat amber"><span>Ngày bắt đầu</span><strong style="font-size:18px">${esc(start)}</strong></div><div class="stat"><span>Ngày kết thúc</span><strong style="font-size:18px">${esc(end)}</strong></div></div><h3>Số lượng theo tuyến</h3><div class="tablewrap"><table><thead><tr><th>Tuyến</th><th>Số cont</th><th>Tỷ trọng</th></tr></thead><tbody>${counts.concat(dynamic).map(x=>`<tr><td>${esc(x.route)}</td><td><b>${x.count}</b></td><td>${records.length?Math.round(x.count/records.length*100):0}%</td></tr>`).join('')}<tr><th>Tổng cộng</th><th>${records.length}</th><th>${records.length?100:0}%</th></tr></tbody></table></div><p class="muted small" style="margin-top:12px">Chỉ tính bản ghi trong Lịch sử hạ container có kết quả “Đã hạ thành công”. Mỗi bản ghi tương ứng một cont. Nếu chưa có lịch sử hạ trong tuần đã chọn, tổng sẽ là 0.</p></div>`;
-}
-const count=k=>(rows[k]||[]).length;
-function tag(s){let c=/hoàn thành|hoàn tất|đã hạ|đã xuất|hoạt động/i.test(s||'')?'good':/trễ|quá hạn|không hạ/i.test(s||'')?'bad':/chờ|đang/i.test(s||'')?'warn':'';return `<span class="tag ${c}">${esc(s||'Chưa cập nhật')}</span>`}
-function renderNav(){$('#nav').classList.remove('hidden');$('#nav').innerHTML=tabs.map(([k,t])=>`<button data-page="${k}" class="${page===k?'active':''}">${t}</button>`).join('');$('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{page=b.dataset.page;search='';render()})}
-function table(k){let d=defs[k],data=(rows[k]||[]).filter(x=>Object.values(x).some(v=>String(v).toLowerCase().includes(search.toLowerCase()))),cols=d.fields.filter(f=>f[2]!=='textarea');return `<div class="toolbar"><input id="search" placeholder="Tìm kiếm..." value="${esc(search)}"></div><div class="tablewrap"><table><thead><tr>${cols.map(f=>`<th>${f[1]}</th>`).join('')}<th>Thao tác</th></tr></thead><tbody>${data.length?data.map(x=>`<tr>${cols.map(f=>`<td>${f[0]==='status'?tag(x[f[0]]):esc(x[f[0]]||'—')}</td>`).join('')}<td><div class="actions"><button class="link edit" data-k="${k}" data-id="${x.id}">Sửa</button>${k==='containers'?`<button class="link dispatchFromContainer" data-id="${x.id}">Điều phối</button>`:''}<button class="link delete" data-k="${k}" data-id="${x.id}">Xóa</button></div></td></tr>`).join(''):`<tr><td colspan="${cols.length+1}" class="empty">Chưa có dữ liệu. Nhấn “Thêm mới” để bắt đầu.</td></tr>`}</tbody></table></div><p class="muted small">${data.length} bản ghi</p>`}
-function form(k,id,prefill={}){let old={...(id?(rows[k]||[]).find(x=>x.id===id)||{}:{}),...prefill},d=defs[k];$('#modal').innerHTML=`<div class="modal" id="shade"><form class="modalbox" id="record"><div class="panelhead"><h2 style="margin:0">${id?'Chỉnh sửa':'Thêm'} ${d.title}</h2><button type="button" class="btn" id="close">✕</button></div><div class="formgrid">${d.fields.map(f=>`<div class="${f[2]==='textarea'?'full':''}"><label>${f[1]}${f[3]===1?' *':''}</label>${f[2]==='select'?`<select name="${f[0]}">${f[3].map(o=>`<option ${old[f[0]]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`:f[2]==='container'?`<select name="container" id="dispatchContainer"><option value="">-- Chọn container đã nhập --</option>${(rows.containers||[]).map(c=>`<option value="${esc(c.code||'')}" data-id="${esc(c.id)}" data-route="${esc(c.route||'')}" data-driver="${esc(c.driver||'')}" data-plate="${esc(c.plate||'')}" ${old.container===c.code?'selected':''}>${esc(c.code||'Chưa có mã')} · ${esc(c.route||'Chưa có tuyến')} · ${esc(c.status||'')}</option>`).join('')}</select>`:f[2]==='bookingref'?`<input name="booking" id="containerBooking" list="bookingOptions" value="${esc(old.booking||'')}" placeholder="Nhập hoặc chọn số Booking" autocomplete="off"><datalist id="bookingOptions">${(rows.bookings||[]).map(b=>`<option value="${esc(b.booking||'')}"></option>`).join('')}</datalist><div id="bookingAutofillMsg" class="small muted" style="margin-top:4px">Nhập số Booking đã khai báo để tự điền SI Cut-off, CY Cut-off và free điện.</div>`:f[2]==='textarea'?`<textarea name="${f[0]}" rows="3">${esc(old[f[0]]||'')}</textarea>`:`<input name="${f[0]}" type="${f[2]}" lang="vi" value="${esc(old[f[0]]||'')}" ${f[3]===1?'required':''} ${f[2]==='number'?'min="0"':''}>`}</div>`).join('')}</div><div class="foot"><button type="button" class="btn" id="cancel">Hủy</button><button class="btn primary">Lưu thông tin</button></div></form></div>`;if(k==='containers'){const bookingInput=$('#containerBooking');const fillBooking=()=>{const key=String(bookingInput.value||'').trim().toUpperCase();if(!key)return;const match=(rows.bookings||[]).find(b=>String(b.booking||'').trim().toUpperCase()===key);const msg=$('#bookingAutofillMsg');if(!match){if(msg)msg.textContent='Chưa tìm thấy Booking này. Bạn có thể tiếp tục nhập Cut-off thủ công.';return}const map={shipping:'shipping',vesselName:'vesselName',voyage:'voyage',route:'route',siCutoff:'siCutoff',siTime:'siTime',cutoff:'cutoff',cutoffTime:'cutoffTime',freeElectricTime:'freeElectricTime'};Object.entries(map).forEach(([target,source])=>{const el=$(`#record [name="${target}"]`);if(el&&match[source])el.value=match[source]});if(msg)msg.textContent='Đã tìm thấy Booking · hãng tàu, tên tàu, cảng đến, SI/CY Cut-off và free điện đã được điền tự động.'};bookingInput.addEventListener('change',fillBooking);bookingInput.addEventListener('blur',fillBooking);bookingInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fillBooking()}});if(bookingInput.value)fillBooking()}if(k==='dispatch'){const picker=$('#dispatchContainer');picker.onchange=()=>{const opt=picker.selectedOptions[0];if(!opt||!opt.value)return;const set=(name,value)=>{const el=$(`[name="${name}"]`);if(el&&value)el.value=value};set('route',opt.dataset.route);set('driver',opt.dataset.driver);set('plate',opt.dataset.plate);let hidden=$('#record [name=containerRecordId]');if(!hidden){hidden=document.createElement('input');hidden.type='hidden';hidden.name='containerRecordId';$('#record').appendChild(hidden)}hidden.value=opt.dataset.id||''};if(old.container){const opt=[...picker.options].find(o=>o.value===old.container);if(opt){picker.value=old.container;picker.dispatchEvent(new Event('change'))}}}let close=()=>$('#modal').innerHTML='';$('#close').onclick=$('#cancel').onclick=close;$('#shade').onclick=e=>{if(e.target.id==='shade')close()};$('#record').onsubmit=async e=>{e.preventDefault();let data=Object.fromEntries(new FormData(e.target));for(const f of d.fields.filter(f=>f[2]==='time')){let raw=String(data[f[0]]||'').trim();if(!raw)continue;if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(raw)){alert(`Giờ ${f[1]} không hợp lệ. Vui lòng chọn giờ theo định dạng 24 giờ.`);return}data[f[0]]=raw}let previous=id?(rows[k]||[]).find(x=>x.id===id)||{}:{};setSync('Đang lưu…');let savedId=id;if(id){let result=await sb.from('logistics_records').update({module:k,data}).eq('id',id);if(result.error){alert('Không lưu được: '+result.error.message);setSync('Lỗi lưu dữ liệu');return}}else{let result=await sb.from('logistics_records').insert({module:k,data}).select('id').single();if(result.error){alert('Không lưu được: '+result.error.message);setSync('Lỗi lưu dữ liệu');return}savedId=result.data.id}if(k==='containers'&&data.status==='Đã hạ cont'){let {data:existing,error:checkError}=await sb.from('logistics_records').select('id').eq('module','unloads').filter('data->>containerRecordId','eq',savedId).limit(1);if(checkError){alert('Container đã lưu nhưng chưa kiểm tra được lịch sử hạ: '+checkError.message)}else if(!existing.length){let now=new Date(),history={date:today(),time:now.toTimeString().slice(0,5),container:data.code||'',route:data.route||'',driver:data.driver||'',plate:data.plate||'',yard:data.yard||'',booking:data.booking||'',status:'Đã hạ thành công',note:'Tự động tạo khi trạng thái container chuyển thành Đã hạ cont.',containerRecordId:savedId};let logged=await sb.from('logistics_records').insert({module:'unloads',data:history}).select('id').single();if(logged.error){alert('Container đã cập nhật Đã hạ cont nhưng chưa tạo được lịch sử: '+logged.error.message)}else{data.unloadHistoryId=logged.data.id;let mark=await sb.from('logistics_records').update({module:'containers',data}).eq('id',savedId);if(mark.error)alert('Đã tạo lịch sử hạ nhưng chưa lưu được mã liên kết: '+mark.error.message)}}}if(k==='containers'&&data.booking){
- const bookingKey=String(data.booking).trim().toUpperCase();
- const usedBooking=(rows.bookings||[]).find(b=>String(b.booking||'').trim().toUpperCase()===bookingKey);
- if(usedBooking){
-  const removed=await sb.from('logistics_records').delete().eq('id',usedBooking.id).eq('module','bookings');
-  if(removed.error){
-   alert('Container đã lưu nhưng chưa xóa được Booking khỏi danh sách: '+removed.error.message);
-  }else{
-   rows.bookings=(rows.bookings||[]).filter(b=>b.id!==usedBooking.id);
+
+const TABS = [
+  ['dashboard', 'Tổng quan'], ['bookings', 'Thông tin Booking'], ['containers', 'Container & Cut-off'],
+  ['drivers', 'Tài xế'], ['dispatch', 'Điều phối xe'], ['unloads', 'Lịch sử hạ cont'],
+  ['weekly', 'Thống kê tuần'], ['alerts', 'Cảnh báo'], ['settings', 'Cài đặt']
+];
+
+/* ───────── Tiện ích ───────── */
+const $ = (selector, root = document) => root.querySelector(selector);
+const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ESCAPES[c]);
+const normalize = value => String(value ?? '').trim().toUpperCase();
+const pad = n => String(n).padStart(2, '0');
+const isoDate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseDate = s => new Date(`${s}T00:00:00`);
+const today = () => isoDate(new Date());
+const addDays = (s, n) => { const d = parseDate(s); d.setDate(d.getDate() + n); return isoDate(d); };
+const mondayOf = s => addDays(s, -((parseDate(s).getDay() + 6) % 7));
+const daysLeft = s => Math.round((parseDate(s) - parseDate(today())) / 86400000);
+const emptyRows = () => Object.fromEntries(Object.keys(MODULES).map(k => [k, []]));
+
+/* ───────── Trạng thái ứng dụng ───────── */
+const weekStart = mondayOf(today());
+const state = {
+  page: 'dashboard',
+  rows: emptyRows(),
+  search: '',
+  week: { start: weekStart, end: addDays(weekStart, 6) },
+  signedIn: false
+};
+let db = null;
+let channel = null;
+let reloadTimer = null;
+let loadSequence = 0;
+const notified = new Set();
+
+const setSync = text => { $('#sync').textContent = text; };
+const findRow = (module, id) => state.rows[module].find(r => String(r.id) === String(id));
+
+/* ───────── Dữ liệu ───────── */
+async function fetchAll() {
+  // Supabase giới hạn số dòng mỗi lần đọc, nên đọc theo từng trang
+  const all = [];
+  for (let from = 0; ; ) {
+    const { data, error } = await db.from(TABLE).select('*')
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(from, from + PAGE_SIZE - 1);
+    if (error) throw error;
+    if (!data.length) return all;
+    all.push(...data);
+    from += data.length;
+    if (data.length < PAGE_SIZE) return all;
   }
- }
-}close();await loadQuiet()}}
-async function del(k,id){if(!confirm('Bạn có chắc muốn xóa bản ghi này?'))return;let {error}=await sb.from('logistics_records').delete().eq('id',id);if(error){alert(error.message);return}await loadQuiet()}
-function bindTable(k){$('#search').oninput=e=>{search=e.target.value;let p=e.target.selectionStart;render();$('#search').focus();$('#search').setSelectionRange(p,p)};document.querySelectorAll('.edit').forEach(b=>b.onclick=()=>form(b.dataset.k,b.dataset.id));document.querySelectorAll('.dispatchFromContainer').forEach(b=>b.onclick=()=>{const c=(rows.containers||[]).find(x=>x.id===b.dataset.id);if(!c)return;form('dispatch',null,{date:today(),container:c.code||'',containerRecordId:c.id,route:c.route||'Khác',driver:c.driver||'',plate:c.plate||'',task:'Lấy cont',status:'Chờ điều xe'})});document.querySelectorAll('.delete').forEach(b=>b.onclick=()=>del(b.dataset.k,b.dataset.id))}
-function render(){renderNav();$('#logout').classList.remove('hidden');let a=alerts(),app=$('#app');if(page==='dashboard'){let overviewContainers=(rows.containers||[]).filter(x=>x.status!=='Đã hạ cont');let active=overviewContainers.filter(x=>x.status!=='Xong').length;let overviewAlerts=a.filter(x=>x[1]!=='Thiếu lịch sử hạ container');app.innerHTML=`<div class="heading"><h2>Tổng quan vận hành</h2><p>Theo dõi tiến độ và các mốc cần xử lý hôm nay</p></div><div class="stats"><div class="stat"><span>Tổng container</span><strong>${overviewContainers.length}</strong></div><div class="stat amber"><span>Đang xử lý</span><strong>${active}</strong></div><div class="stat red"><span>Cần chú ý cut off</span><strong>${overviewAlerts.length}</strong></div><div class="stat green"><span>Tài xế</span><strong>${count('drivers')}</strong></div></div><div class="columns"><section class="panel"><h3>Container cần chú ý</h3>${overviewAlerts.length?overviewAlerts.slice(0,7).map(x=>`<div class="alertitem"><span>${x[0]==='bad'?'🔴':'🟠'}</span><div><b>${esc(x[1])}</b><div class="muted small">${esc(x[2])}</div></div></div>`).join(''):'<div class="alertbox">Chưa có cảnh báo gấp.</div>'}</section><section class="panel"><h3>Phân bổ tài xế</h3>${(rows.drivers||[]).map(d=>{let n=(rows.dispatch||[]).filter(x=>x.driver===d.name&&['Đã điều xe','Đang chạy'].includes(x.status)).length;return `<div class="driver"><b>${esc(d.name)}</b> <span class="muted">(${n})</span><div class="muted small">${n?'Có chuyến đang giao':`Tuyến: ${esc(d.specialty||'Chưa khai báo')}`}</div></div>`}).join('')||'<div class="empty">Chưa có thông tin tài xế.</div>'}</section></div><div class="panel" style="margin-top:18px"><div class="panelhead"><h3 style="margin:0">Hoạt động gần đây</h3><button class="btn" id="addquick">＋ Thêm dữ liệu</button></div>${(rows.dispatch||[]).slice(0,5).map(x=>`<div class="alertitem"><span>🚛</span><div><b>${esc(x.driver)} · ${esc(x.route)}</b><div class="muted small">${esc(x.date)} · ${esc(x.container)} · ${esc(x.status)}</div></div></div>`).join('')||'<div class="muted">Chưa có lịch sử điều xe.</div>'}</div>`;$('#addquick').onclick=quick}
-else if(defs[page]){app.innerHTML=`<div class="heading"><h2>${defs[page].icon} ${defs[page].title}</h2><p>Quản lý và cập nhật thông tin dùng chung cho team</p></div><div class="panel"><div class="panelhead"><span class="muted small">Dữ liệu đồng bộ giữa các thành viên</span><button class="btn primary" id="add">＋ Thêm mới</button></div>${table(page)}</div>`;$('#add').onclick=()=>form(page);bindTable(page)}
-else if(page==='weekly'){let drawWeek=(start,end)=>{app.innerHTML=weeklyReport(start,end);const update=()=>{const a=$('#weekstart').value,b=$('#weekend').value;if(a&&b){if(a>b){alert('Ngày bắt đầu không được sau ngày kết thúc.');return}drawWeek(a,b)}};$('#weekstart').onchange=update;$('#weekend').onchange=update};const start=mondayOf(today());drawWeek(start,addDays(start,6))}
-else if(page==='alerts'){app.innerHTML=`<div class="heading"><h2>Cảnh báo</h2><p>Chỉ cảnh báo CY Cut-off sắp đến hạn hoặc đã quá hạn</p></div><div class="panel">${a.map(x=>`<div class="alertitem"><span>${x[0]==='bad'?'🔴':'🟠'}</span><div><b>${esc(x[1])}</b><div class="muted small">${esc(x[2])}</div></div></div>`).join('')||'<div class="empty">Chưa có cảnh báo gấp.</div>'}</div>`}
-else if(page==='settings'){app.innerHTML=`<div class="heading"><h2>Cài đặt</h2><p>Thông tin kết nối và dữ liệu nhóm</p></div><div class="panel"><h3>Trạng thái kết nối</h3><p>${esc(SUPABASE_URL)}</p><p class="muted small">Đang sử dụng Supabase Auth và Database. Tài khoản chung được tạo trong Supabase Dashboard.</p><button class="btn" id="reload">Đồng bộ lại dữ liệu</button></div><div class="panel" style="margin-top:14px"><h3>Số lượng bản ghi</h3>${Object.keys(defs).map(k=>`<p>${defs[k].title}: <b>${count(k)}</b></p>`).join('')}</div>`;$('#reload').onclick=load}
 }
-function quick(){let ks=Object.keys(defs);$('#modal').innerHTML=`<div class="modal"><div class="modalbox"><div class="panelhead"><h2>Thêm dữ liệu</h2><button class="btn" id="close">✕</button></div><div class="formgrid">${ks.map(k=>`<button class="btn" data-k="${k}">${defs[k].icon} ${defs[k].title}</button>`).join('')}</div></div></div>`;$('#close').onclick=()=>$('#modal').innerHTML='';$('#modal').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>form(b.dataset.k))}
-$('#notify').onclick=async()=>{if(!('Notification'in window)){alert('Trình duyệt không hỗ trợ thông báo.');return}let p=await Notification.requestPermission();alert(p==='granted'?'Đã bật quyền thông báo. Hãy giữ website mở để nhận cảnh báo.':'Bạn chưa cấp quyền thông báo.')};
-$('#login').onclick=async()=>{let msg=$('#loginmsg');if(!init()){msg.textContent='Chưa điền Supabase URL và anon key trong index.html.';return}msg.textContent='Đang đăng nhập…';let {data,error}=await sb.auth.signInWithPassword({email:$('#email').value,password:$('#password').value});if(error){msg.textContent=error.message;return}session=data.session;$('#app').innerHTML='';await load()};
-$('#logout').onclick=async()=>{if(sb)await sb.auth.signOut();location.reload()};
-if(init()){sb.auth.getSession().then(async({data})=>{if(data.session){session=data.session;await load()}})}
+
+async function reload() {
+  const sequence = ++loadSequence;
+  try {
+    const records = await fetchAll();
+    if (sequence !== loadSequence || !state.signedIn) return true; // đã có lần tải mới hơn
+    const rows = emptyRows();
+    records.forEach(r => rows[r.module]?.push({ ...r.data, id: r.id }));
+    state.rows = rows;
+    setSync('● Đã đồng bộ');
+    render();
+    pushNotifications();
+    return true;
+  } catch (error) {
+    setSync('Lỗi tải dữ liệu');
+    console.error(error);
+    return error;
+  }
+}
+
+async function manualReload() {
+  setSync('Đang đồng bộ…');
+  const result = await reload();
+  if (result !== true) alert('Không tải được dữ liệu: ' + result.message);
+}
+
+async function start() {
+  state.signedIn = true;
+  $('#app').innerHTML = '<div class="empty">Đang tải dữ liệu…</div>';
+  $('#logout').classList.remove('hidden');
+  render();
+  await manualReload();
+  if (!channel) {
+    channel = db.channel('logistics-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: TABLE }, () => {
+        // Gộp nhiều thay đổi liên tiếp thành một lần tải
+        clearTimeout(reloadTimer);
+        reloadTimer = setTimeout(reload, 300);
+      })
+      .subscribe();
+  }
+}
+
+const insertRecord = (module, data) => db.from(TABLE).insert({ module, data }).select('id').single();
+const updateRecord = (module, id, data) => db.from(TABLE).update({ module, data }).eq('id', id);
+const deleteRecord = (module, id) => db.from(TABLE).delete().eq('id', id).eq('module', module);
+
+async function saveRecord(module, id, values) {
+  // Gộp với dữ liệu cũ để không mất các trường ẩn (containerRecordId, unloadHistoryId…)
+  const data = { ...(id ? findRow(module, id) : {}), ...values };
+  delete data.id;
+
+  let savedId = id;
+  if (id) {
+    const { error } = await updateRecord(module, id, data);
+    if (error) throw error;
+  } else {
+    const result = await insertRecord(module, data);
+    if (result.error) throw result.error;
+    savedId = result.data.id;
+  }
+
+  if (module === 'containers') {
+    // Bản ghi chính đã lưu: lỗi ở bước phụ chỉ cảnh báo, tránh bấm Lưu lại gây trùng
+    try {
+      if (data.status === STATUS_UNLOADED) await ensureUnloadHistory(savedId, data);
+      if (data.booking) await consumeBooking(data.booking);
+    } catch (error) {
+      alert('Container đã lưu nhưng chưa hoàn tất xử lý lịch sử hạ / Booking: ' + error.message);
+    }
+  }
+}
+
+async function ensureUnloadHistory(containerId, data) {
+  const existing = await db.from(TABLE).select('id')
+    .eq('module', 'unloads')
+    .filter('data->>containerRecordId', 'eq', containerId)
+    .limit(1);
+  if (existing.error) throw existing.error;
+  if (existing.data.length) return;
+
+  const now = new Date();
+  const logged = await insertRecord('unloads', {
+    date: isoDate(now),
+    time: `${pad(now.getHours())}:${pad(now.getMinutes())}`,
+    container: data.code || '',
+    route: data.route || '',
+    driver: data.driver || '',
+    plate: data.plate || '',
+    yard: data.yard || '',
+    booking: data.booking || '',
+    status: RESULT_SUCCESS,
+    note: 'Tự động tạo khi trạng thái container chuyển thành Đã hạ cont.',
+    containerRecordId: containerId
+  });
+  if (logged.error) throw logged.error;
+
+  const marked = await updateRecord('containers', containerId, { ...data, unloadHistoryId: logged.data.id });
+  if (marked.error) throw marked.error;
+}
+
+const findBooking = number => state.rows.bookings.find(b => normalize(b.booking) === normalize(number));
+
+// Booking đã gán cho container thì được xóa khỏi danh sách Booking
+async function consumeBooking(number) {
+  const booking = findBooking(number);
+  if (!booking) return;
+  const { error } = await deleteRecord('bookings', booking.id);
+  if (error) throw error;
+}
+
+async function removeRecord(module, id) {
+  if (!confirm('Bạn có chắc muốn xóa bản ghi này?')) return;
+  const { error } = await deleteRecord(module, id);
+  if (error) return alert('Không xóa được: ' + error.message);
+  await reload();
+}
+
+/* ───────── Cảnh báo ───────── */
+function getAlerts() {
+  const list = [];
+  const { containers, unloads } = state.rows;
+  const historyIds = new Set(unloads.map(h => String(h.containerRecordId || '')));
+  const historyCodes = new Set(unloads.map(h => normalize(h.container)));
+
+  // Chỉ cảnh báo CY Cut-off; SI chỉ lưu giờ, không cảnh báo
+  containers.forEach(c => {
+    if (!c.cutoff || [STATUS_UNLOADED, 'Xong'].includes(c.status)) return;
+    const left = daysLeft(c.cutoff);
+    if (left > 2) return;
+    list.push({
+      key: `${c.id}|${c.cutoff}|${left < 0 ? 'late' : 'soon'}`,
+      level: left < 0 ? 'bad' : 'warn',
+      title: left < 0 ? 'CY Cut-off đã quá hạn' : 'CY Cut-off sắp đến hạn',
+      detail: `${c.code} · CY · ${c.cutoff}${c.cutoffTime ? ' · ' + c.cutoffTime : ''}`
+    });
+  });
+
+  // Đối chiếu với lịch sử hạ thực tế, theo mã liên kết hoặc mã container
+  containers.forEach(c => {
+    if (c.status !== STATUS_UNLOADED) return;
+    const code = normalize(c.code);
+    if (historyIds.has(String(c.id)) || (code && historyCodes.has(code))) return;
+    list.push({ key: `${c.id}|history`, level: 'warn', title: MISSING_HISTORY, detail: c.code || 'Container chưa có mã' });
+  });
+
+  return list;
+}
+
+function pushNotifications() {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const fresh = getAlerts().filter(a => !notified.has(a.key));
+  if (!fresh.length) return;
+  const body = fresh.slice(0, 3).map(a => `${a.title}: ${a.detail}`).join('\n');
+  try {
+    new Notification(`Logistics Desk · ${fresh.length} cảnh báo mới`, { body });
+    fresh.forEach(a => notified.add(a.key));
+  } catch (error) {
+    console.warn('Trình duyệt này không hỗ trợ thông báo trực tiếp', error);
+  }
+}
+
+/* ───────── Giao diện ───────── */
+const heading = (title, subtitle) => `<div class="heading"><h2>${title}</h2><p>${subtitle}</p></div>`;
+const stat = (label, value, tone = '', valueClass = '') =>
+  `<div class="stat ${tone}"><span>${label}</span><strong class="${valueClass}">${esc(value)}</strong></div>`;
+const alertItem = (icon, title, detail) =>
+  `<div class="alertitem"><span>${icon}</span><div><b>${esc(title)}</b><div class="muted small">${esc(detail)}</div></div></div>`;
+const alertList = list => list.map(a => alertItem(a.level === 'bad' ? '🔴' : '🟠', a.title, a.detail)).join('');
+
+function statusTag(status) {
+  const text = status || '';
+  const tone = /hoàn thành|hoàn tất|đã hạ|đã xuất|hoạt động/i.test(text) ? 'good'
+    : /trễ|quá hạn|không hạ/i.test(text) ? 'bad'
+    : /chờ|đang/i.test(text) ? 'warn' : '';
+  return `<span class="tag ${tone}">${esc(text || 'Chưa cập nhật')}</span>`;
+}
+
+const columnsOf = module => MODULES[module].fields.filter(f => f.type !== 'textarea');
+
+function tableHTML(module) {
+  const columns = columnsOf(module);
+  const keyword = state.search.trim().toLowerCase();
+  const searchable = MODULES[module].fields.map(f => f.name);
+  const data = state.rows[module].filter(row =>
+    !keyword || searchable.some(name => String(row[name] ?? '').toLowerCase().includes(keyword)));
+
+  const body = data.map(row => `<tr>
+    ${columns.map(f => `<td>${f.name === 'status' ? statusTag(row.status) : esc(row[f.name] || '—')}</td>`).join('')}
+    <td><div class="actions" data-id="${esc(row.id)}">
+      <button class="link" data-action="edit">Sửa</button>
+      ${module === 'containers' ? '<button class="link" data-action="dispatch">Điều phối</button>' : ''}
+      <button class="link" data-action="delete">Xóa</button>
+    </div></td></tr>`).join('');
+
+  const emptyText = keyword ? 'Không tìm thấy bản ghi phù hợp.' : 'Chưa có dữ liệu. Nhấn “Thêm mới” để bắt đầu.';
+  return `<div class="tablewrap"><table>
+    <thead><tr>${columns.map(f => `<th>${f.label}</th>`).join('')}<th>Thao tác</th></tr></thead>
+    <tbody>${body || `<tr><td colspan="${columns.length + 1}" class="empty">${emptyText}</td></tr>`}</tbody>
+  </table></div><p class="muted small">${data.length} bản ghi</p>`;
+}
+
+const VIEWS = {
+  dashboard() {
+    const { containers, drivers, dispatch } = state.rows;
+    const open = containers.filter(c => c.status !== STATUS_UNLOADED);
+    const urgent = getAlerts().filter(a => a.title !== MISSING_HISTORY);
+
+    const trips = {};
+    dispatch.filter(d => ['Đã điều xe', 'Đang chạy'].includes(d.status))
+      .forEach(d => { trips[d.driver] = (trips[d.driver] || 0) + 1; });
+
+    const driverList = drivers.map(d => {
+      const n = trips[d.name] || 0;
+      return `<div class="driver"><b>${esc(d.name)}</b> <span class="muted">(${n})</span>
+        <div class="muted small">${n ? 'Có chuyến đang giao' : `Tuyến: ${esc(d.specialty || 'Chưa khai báo')}`}</div></div>`;
+    }).join('');
+
+    const recent = [...dispatch].slice(0, 5)
+      .map(d => alertItem('🚛', `${d.driver || ''} · ${d.route || ''}`, `${d.date || ''} · ${d.container || ''} · ${d.status || ''}`)).join('');
+
+    return `${heading('Tổng quan vận hành', 'Theo dõi tiến độ và các mốc cần xử lý hôm nay')}
+      <div class="stats">
+        ${stat('Tổng container', open.length)}
+        ${stat('Đang xử lý', open.filter(c => c.status !== 'Xong').length, 'amber')}
+        ${stat('Cần chú ý cut off', urgent.length, 'red')}
+        ${stat('Tài xế', drivers.length, 'green')}
+      </div>
+      <div class="columns">
+        <section class="panel"><h3>Container cần chú ý</h3>${alertList(urgent.slice(0, 7)) || '<div class="alertbox">Chưa có cảnh báo gấp.</div>'}</section>
+        <section class="panel"><h3>Phân bổ tài xế</h3>${driverList || '<div class="empty">Chưa có thông tin tài xế.</div>'}</section>
+      </div>
+      <div class="panel" style="margin-top:18px">
+        <div class="panelhead"><h3>Hoạt động gần đây</h3><button class="btn" data-action="quick">＋ Thêm dữ liệu</button></div>
+        ${recent || '<div class="muted">Chưa có lịch sử điều xe.</div>'}
+      </div>`;
+  },
+
+  weekly() {
+    const { start, end } = state.week;
+    // Mỗi bản ghi hạ thành công tương ứng một cont và chỉ được đếm vào một tuyến
+    const records = state.rows.unloads.filter(u => u.date >= start && u.date <= end && u.status === RESULT_SUCCESS);
+    const counts = new Map(['Shanghai', 'Kobe', 'Busan', 'NHT', 'Khác'].map(r => [r, 0]));
+    records.forEach(u => { const r = u.route || 'Khác'; counts.set(r, (counts.get(r) || 0) + 1); });
+    const percent = n => records.length ? Math.round(n / records.length * 100) : 0;
+
+    return `${heading('Thống kê số cont theo tuần', 'Tổng hợp số container đã hạ thành công và phân bổ theo từng tuyến')}
+      <div class="panel">
+        <div class="toolbar">
+          <div><label for="weekstart">Từ ngày</label><input id="weekstart" data-week="start" type="date" value="${esc(start)}"></div>
+          <div><label for="weekend">Đến ngày</label><input id="weekend" data-week="end" type="date" value="${esc(end)}"></div>
+        </div>
+        <div class="stats">
+          ${stat('Tổng cont đã chạy trong kỳ', records.length, 'green')}
+          ${stat('Số tuyến có phát sinh', [...counts.values()].filter(Boolean).length)}
+          ${stat('Ngày bắt đầu', start, 'amber', 'date')}
+          ${stat('Ngày kết thúc', end, '', 'date')}
+        </div>
+        <h3>Số lượng theo tuyến</h3>
+        <div class="tablewrap"><table>
+          <thead><tr><th>Tuyến</th><th>Số cont</th><th>Tỷ trọng</th></tr></thead>
+          <tbody>
+            ${[...counts].map(([route, n]) => `<tr><td>${esc(route)}</td><td><b>${n}</b></td><td>${percent(n)}%</td></tr>`).join('')}
+            <tr><th>Tổng cộng</th><th>${records.length}</th><th>${records.length ? 100 : 0}%</th></tr>
+          </tbody>
+        </table></div>
+        <p class="muted small">Chỉ tính bản ghi trong Lịch sử hạ container có kết quả “${RESULT_SUCCESS}”.</p>
+      </div>`;
+  },
+
+  alerts() {
+    return `${heading('Cảnh báo', 'CY Cut-off sắp đến hạn hoặc quá hạn, và container thiếu lịch sử hạ')}
+      <div class="panel">${alertList(getAlerts()) || '<div class="empty">Chưa có cảnh báo gấp.</div>'}</div>`;
+  },
+
+  settings() {
+    return `${heading('Cài đặt', 'Thông tin kết nối và dữ liệu nhóm')}
+      <div class="panel"><h3>Trạng thái kết nối</h3><p>${esc(SUPABASE_URL)}</p>
+        <p class="muted small">Đang sử dụng Supabase Auth và Database. Tài khoản chung được tạo trong Supabase Dashboard.</p>
+        <button class="btn" data-action="reload">Đồng bộ lại dữ liệu</button></div>
+      <div class="panel"><h3>Số lượng bản ghi</h3>
+        ${Object.entries(MODULES).map(([k, m]) => `<p>${m.title}: <b>${state.rows[k].length}</b></p>`).join('')}</div>`;
+  },
+
+  module(module) {
+    const m = MODULES[module];
+    return `${heading(`${m.icon} ${m.title}`, 'Quản lý và cập nhật thông tin dùng chung cho team')}
+      <div class="panel">
+        <div class="panelhead"><span class="muted small">Dữ liệu đồng bộ giữa các thành viên</span>
+          <button class="btn primary" data-action="add">＋ Thêm mới</button></div>
+        <div class="toolbar"><input id="search" type="search" placeholder="Tìm kiếm..." value="${esc(state.search)}"></div>
+        <div id="results">${tableHTML(module)}</div>
+      </div>`;
+  }
+};
+
+function render() {
+  if (!state.signedIn) return;
+  const nav = $('#nav');
+  nav.classList.remove('hidden');
+  nav.innerHTML = TABS.map(([key, label]) =>
+    `<button data-page="${key}" class="${state.page === key ? 'active' : ''}">${label}</button>`).join('');
+
+  // Giữ con trỏ khi dữ liệu được đồng bộ trong lúc đang gõ
+  const active = document.activeElement;
+  const focusId = $('#app').contains(active) ? active.id : '';
+  const caret = focusId === 'search' ? active.selectionStart : null;
+
+  $('#app').innerHTML = MODULES[state.page] ? VIEWS.module(state.page) : VIEWS[state.page]();
+
+  if (focusId) {
+    const el = document.getElementById(focusId);
+    el?.focus();
+    if (el && caret !== null) el.setSelectionRange(caret, caret);
+  }
+}
+
+/* ───────── Biểu mẫu ───────── */
+const closeModal = () => { $('#modal').innerHTML = ''; };
+
+function openModal(title, content, tag = 'div') {
+  $('#modal').innerHTML = `<div class="modal"><${tag} class="modalbox">
+    <div class="panelhead"><h2>${title}</h2><button type="button" class="btn" data-close>✕</button></div>
+    ${content}</${tag}></div>`;
+}
+
+const optionHTML = (value, selected, label = value, extra = '') =>
+  `<option value="${esc(value)}" ${selected ? 'selected' : ''} ${extra}>${esc(label)}</option>`;
+
+function containerPicker(record) {
+  const list = state.rows.containers;
+  const chosen = list.find(c => String(c.id) === String(record.containerRecordId) && (c.code || '') === record.container)
+    || (record.container ? list.find(c => c.code === record.container) : null);
+  const options = list.map(c => optionHTML(c.code || '', c === chosen,
+    `${c.code || 'Chưa có mã'} · ${c.route || 'Chưa có tuyến'} · ${c.status || ''}`, `data-id="${esc(c.id)}"`));
+  // Giữ lại mã cũ nếu container đó không còn trong danh sách
+  if (record.container && !chosen) options.push(optionHTML(record.container, true));
+  return `<select name="container"><option value="">-- Chọn container đã nhập --</option>${options.join('')}</select>`;
+}
+
+function inputHTML(f, record) {
+  const value = record[f.name] || '';
+  switch (f.type) {
+    case 'select': {
+      // Giá trị cũ không còn trong danh sách vẫn được giữ, không bị ghi đè
+      const options = value && !f.options.includes(value) ? [...f.options, value] : f.options;
+      return `<select name="${f.name}">${options.map(o => optionHTML(o, o === value)).join('')}</select>`;
+    }
+    case 'container':
+      return containerPicker(record);
+    case 'bookingref':
+      return `<input name="${f.name}" list="bookingOptions" value="${esc(value)}" placeholder="Nhập hoặc chọn số Booking" autocomplete="off">
+        <datalist id="bookingOptions">${state.rows.bookings.map(b => `<option value="${esc(b.booking)}"></option>`).join('')}</datalist>
+        <div id="bookingMsg" class="small muted">Nhập số Booking đã khai báo để tự điền thông tin tàu và Cut-off.</div>`;
+    case 'textarea':
+      return `<textarea name="${f.name}" rows="3">${esc(value)}</textarea>`;
+    default:
+      return `<input name="${f.name}" type="${f.type}" lang="vi" value="${esc(value)}" ${f.required ? 'required' : ''}>`;
+  }
+}
+
+function openForm(module, id = null, prefill = {}) {
+  const m = MODULES[module];
+  const record = { ...(id ? findRow(module, id) : {}), ...prefill };
+
+  openModal(`${id ? 'Chỉnh sửa' : 'Thêm'} ${m.title}`, `
+    <div class="formgrid">${m.fields.map(f => `<div class="${f.type === 'textarea' ? 'full' : ''}">
+      <label>${f.label}${f.required ? ' *' : ''}</label>${inputHTML(f, record)}</div>`).join('')}</div>
+    <div class="foot"><button type="button" class="btn" data-close>Hủy</button>
+      <button class="btn primary" type="submit">Lưu thông tin</button></div>`, 'form');
+
+  const formEl = $('#modal form');
+  const control = name => formEl.elements.namedItem(name);
+  const fill = (name, value) => { const el = control(name); if (el && value) el.value = value; };
+
+  // Chỉ tự điền khi người dùng đổi lựa chọn, không ghi đè dữ liệu đã sửa tay khi mở lại
+  if (module === 'containers') {
+    control('booking').addEventListener('change', () => {
+      const number = control('booking').value.trim();
+      if (!number) return;
+      const booking = findBooking(number);
+      if (booking) {
+        ['shipping', 'vesselName', 'route', 'siCutoff', 'siTime', 'cutoff', 'cutoffTime', 'freeElectricTime']
+          .forEach(name => fill(name, booking[name]));
+      }
+      $('#bookingMsg').textContent = booking
+        ? 'Đã tìm thấy Booking · thông tin tàu, cảng đến, Cut-off và free điện đã được điền.'
+        : 'Chưa tìm thấy Booking này. Bạn có thể tiếp tục nhập thủ công.';
+    });
+  }
+
+  if (module === 'dispatch') {
+    control('container').addEventListener('change', () => {
+      const container = findRow('containers', control('container').selectedOptions[0]?.dataset.id);
+      if (container) ['route', 'driver', 'plate'].forEach(name => fill(name, container[name]));
+    });
+  }
+
+  formEl.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = $('[type=submit]', formEl);
+    if (button.disabled) return; // chặn bấm Lưu nhiều lần
+    button.disabled = true;
+
+    const values = Object.fromEntries(new FormData(formEl));
+    if (module === 'dispatch') {
+      const option = control('container').selectedOptions[0];
+      if (!values.container) values.containerRecordId = '';
+      else if (option.dataset.id) values.containerRecordId = option.dataset.id;
+    }
+
+    setSync('Đang lưu…');
+    try {
+      await saveRecord(module, id, values);
+      closeModal();
+      await reload();
+    } catch (error) {
+      setSync('Lỗi lưu dữ liệu');
+      alert('Không lưu được: ' + error.message);
+      button.disabled = false;
+    }
+  });
+}
+
+function openQuickAdd() {
+  openModal('Thêm dữ liệu', `<div class="formgrid">${Object.entries(MODULES)
+    .map(([k, m]) => `<button type="button" class="btn" data-add="${k}">${m.icon} ${m.title}</button>`).join('')}</div>`);
+}
+
+/* ───────── Sự kiện (gắn một lần) ───────── */
+$('#nav').addEventListener('click', event => {
+  const button = event.target.closest('[data-page]');
+  if (!button) return;
+  state.page = button.dataset.page;
+  state.search = '';
+  render();
+});
+
+$('#app').addEventListener('click', event => {
+  const button = event.target.closest('[data-action]');
+  if (!button) return;
+  const id = button.parentElement.dataset.id;
+
+  switch (button.dataset.action) {
+    case 'add': return openForm(state.page);
+    case 'edit': return openForm(state.page, id);
+    case 'delete': return removeRecord(state.page, id);
+    case 'quick': return openQuickAdd();
+    case 'reload': return manualReload();
+    case 'dispatch': {
+      const c = findRow('containers', id);
+      if (c) openForm('dispatch', null, {
+        date: today(), container: c.code || '', containerRecordId: c.id, route: c.route || 'Khác',
+        driver: c.driver || '', plate: c.plate || '', status: 'Chờ điều xe'
+      });
+    }
+  }
+});
+
+$('#app').addEventListener('input', event => {
+  if (event.target.id !== 'search') return;
+  state.search = event.target.value;
+  // Chỉ vẽ lại bảng, không làm gián đoạn bộ gõ tiếng Việt
+  $('#results').innerHTML = tableHTML(state.page);
+});
+
+$('#app').addEventListener('change', event => {
+  const key = event.target.dataset.week;
+  if (!key || !event.target.value) return;
+  const next = { ...state.week, [key]: event.target.value };
+  if (next.start > next.end) alert('Ngày bắt đầu không được sau ngày kết thúc.');
+  else state.week = next;
+  render();
+});
+
+$('#modal').addEventListener('click', event => {
+  const add = event.target.closest('[data-add]');
+  if (add) return openForm(add.dataset.add);
+  if (event.target.closest('[data-close]') || event.target.classList.contains('modal')) closeModal();
+});
+
+$('#notify').addEventListener('click', async () => {
+  if (!('Notification' in window)) return alert('Trình duyệt không hỗ trợ thông báo.');
+  const permission = await Notification.requestPermission();
+  if (permission !== 'granted') return alert('Bạn chưa cấp quyền thông báo.');
+  alert('Đã bật thông báo. Hãy giữ website mở để nhận cảnh báo.');
+  if (state.signedIn) pushNotifications();
+});
+
+$('#loginform').addEventListener('submit', async event => {
+  event.preventDefault();
+  const message = $('#loginmsg');
+  const button = $('#loginform button');
+  if (!db) { message.textContent = 'Không tải được thư viện Supabase. Kiểm tra mạng rồi tải lại trang.'; return; }
+  button.disabled = true;
+  message.textContent = 'Đang đăng nhập…';
+  const { error } = await db.auth.signInWithPassword({ email: $('#email').value.trim(), password: $('#password').value });
+  button.disabled = false;
+  if (error) { message.textContent = error.message; return; }
+  await start();
+});
+
+$('#logout').addEventListener('click', async () => {
+  state.signedIn = false;
+  if (channel) await db.removeChannel(channel);
+  await db.auth.signOut();
+  location.reload();
+});
+
+// Cập nhật cảnh báo khi trang được mở qua ngày mới
+setInterval(() => {
+  if (!state.signedIn) return;
+  if (!$('#app').contains(document.activeElement)) render();
+  pushNotifications();
+}, 5 * 60 * 1000);
+
+/* ───────── Khởi động ───────── */
+if (window.supabase) {
+  db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  db.auth.getSession().then(({ data }) => { if (data.session) start(); });
+} else {
+  setSync('Không tải được thư viện Supabase');
+}
 })();
-</script></body></html>
+</script>
+</body>
+</html>
