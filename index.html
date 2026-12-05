@@ -173,7 +173,7 @@ const MODULES = {
     field('shipping', 'Hãng tàu'),
     field('vesselName', 'Tên tàu'),
     select('route', 'Cảng đến', ['', ...ROUTES]),
-    ...cutoffFields('Ngày CY Cut-off','Giờ CY Cut-off'),
+    ...cutoffFields('Ngày CY Cut-off', 'Giờ CY Cut-off'),
     note
   ] },
   containers: { title: 'Container', icon: '▣', fields: [
@@ -184,9 +184,8 @@ const MODULES = {
     select('route', 'Tuyến / cảng đến', ['', ...ROUTES]),
     field('shipping', 'Hãng tàu'),
     field('vesselName', 'Tên tàu'),
-    ...cutoffFields('Giờ CY Cut-off','CY Cut-off'),
+    ...cutoffFields('CY Cut-off', 'Giờ CY'),
     field('driver', 'Tài xế'),
-    field('plate', 'Biển số xe'),
     field('yard', 'Kho / bãi hạ'),
     select('status', 'Trạng thái', ['Chưa lấy cont', 'Đã lấy cont', 'Đang đóng hàng', STATUS_UNLOADED, 'Hạ bãi ngoài', 'Đã đóng hàng']),
     field('etd', 'ETD', 'date'),
@@ -196,7 +195,6 @@ const MODULES = {
   drivers: { title: 'Tài xế', icon: '♙', fields: [
     field('name', 'Họ tên tài xế', 'text', required),
     field('phone', 'Số điện thoại', 'tel'),
-    field('plate', 'Biển số xe'),
     select('specialty', 'Tuyến chuyên chạy', [...ROUTES, 'Nhiều tuyến']),
     field('company', 'Đơn vị vận tải'),
     select('status', 'Trạng thái', ['Đang hoạt động', 'Đang chạy xe', 'Nghỉ', 'Tạm ngưng']),
@@ -205,7 +203,6 @@ const MODULES = {
   dispatch: { title: 'Điều phối tài xế', icon: '🚛', fields: [
     field('date', 'Ngày điều xe', 'date', required),
     field('driver', 'Tài xế', 'text', required),
-    field('plate', 'Biển số xe'),
     select('route', 'Tuyến', ['', ...ROUTES]),
     field('container', 'Chọn container đã khai báo', 'container'),
     select('task', 'Công việc', ['Lấy cont', 'Ghép hàng', 'Lấy hàng nội địa', 'Để cont tại kho']),
@@ -221,7 +218,6 @@ const MODULES = {
     field('container', 'Mã container', 'text', required),
     select('route', 'Tuyến', ['', ...ROUTES]),
     field('driver', 'Tài xế'),
-    field('plate', 'Biển số xe'),
     field('yard', 'Kho / bãi hạ'),
     field('booking', 'Booking'),
     select('status', 'Kết quả', [RESULT_SUCCESS, 'Chờ hạ', 'Không hạ được', 'Đổi lịch']),
@@ -377,7 +373,6 @@ async function ensureUnloadHistory(containerId, data) {
     container: data.code || '',
     route: data.route || '',
     driver: data.driver || '',
-    plate: data.plate || '',
     yard: data.yard || '',
     booking: data.booking || '',
     status: RESULT_SUCCESS,
@@ -529,11 +524,11 @@ const CONTAINER_COLUMNS = [
   ['Ngày lấy', c => dateText(c.pickupDate)],
   ['Tuyến', c => esc(c.route || '—')],
   ['Hãng / Tên tàu', c => two(esc(c.shipping || '—'), esc(c.vesselName))],
-  ['Giờ CY Cut-off', c => c.cutoffTime ? `<span class="cuttime">${esc(c.cutoffTime)}</span>` : '—'],
   ['CY Cut-off', c => dateText(c.cutoff)],
-  ['Free điện', c => esc(c.freeElectricTime || '—')],
+  ['Giờ CY', c => c.cutoffTime ? `<span class="cuttime">${esc(c.cutoffTime)}</span>` : '—'],
   ['SI Cut-off', c => two(dateText(c.siCutoff), esc(c.siTime))],
-  ['Tài xế / Xe', c => two(esc(c.driver || '—'), esc(c.plate))],
+  ['Free điện', c => esc(c.freeElectricTime || '—')],
+  ['Tài xế', c => esc(c.driver || '—')],
   ['Kho / bãi', c => esc(c.yard || '—')],
   ['ETD / ETA', c => two(dateText(c.etd), c.eta ? 'ETA ' + dateText(c.eta) : '')],
   ['Trạng thái', c => statusTag(c.status)],
@@ -752,7 +747,7 @@ function openForm(module, id = null, prefill = {}) {
   if (module === 'dispatch') {
     control('container').addEventListener('change', () => {
       const container = findRow('containers', control('container').selectedOptions[0]?.dataset.id);
-      if (container) ['route', 'driver', 'plate'].forEach(name => fill(name, container[name]));
+      if (container) ['route', 'driver'].forEach(name => fill(name, container[name]));
     });
   }
 
@@ -829,7 +824,7 @@ $('#app').addEventListener('click', event => {
       const c = findRow('containers', id);
       if (c) openForm('dispatch', null, {
         date: today(), container: c.code || '', containerRecordId: c.id, route: c.route || '',
-        driver: c.driver || '', plate: c.plate || '', task: 'Lấy cont', status: 'Chờ điều xe'
+        driver: c.driver || '', task: 'Lấy cont', status: 'Chờ điều xe'
       });
     }
   }
