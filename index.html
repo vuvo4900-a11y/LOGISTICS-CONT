@@ -139,8 +139,7 @@ const STATUS_UNLOADED = 'Đã hạ cont';
 const RESULT_SUCCESS = 'Đã hạ thành công';
 const MISSING_HISTORY = 'Thiếu lịch sử hạ container';
 
-const PORTS = ['Shanghai', 'Kobe', 'Busan', 'Yokohama', 'HongKong', 'Khác'];
-const TRIP_ROUTES = ['Shanghai', 'Kobe', 'Busan', 'Nội địa', 'Yokohama', 'HongKong', 'Khác'];
+const ROUTES = ['Kobe', 'Shanghai', 'Busan', 'Yokohama', 'HongKong'];
 
 const field = (name, label, type = 'text', extra = {}) => ({ name, label, type, ...extra });
 const select = (name, label, options) => field(name, label, 'select', { options });
@@ -159,7 +158,7 @@ const MODULES = {
     field('booking', 'Số Booking', 'text', required),
     field('shipping', 'Hãng tàu'),
     field('vesselName', 'Tên tàu'),
-    select('route', 'Cảng đến', PORTS),
+    select('route', 'Cảng đến', ['', ...ROUTES]),
     ...cutoffFields('Ngày CY Cut-off', 'Giờ CY Cut-off'),
     note
   ] },
@@ -167,7 +166,7 @@ const MODULES = {
     field('code', 'Mã container', 'text', required),
     field('booking', 'Số booking', 'bookingref'),
     select('bookDelay', 'Tình trạng book', ['Bình thường', 'Delay']),
-    select('route', 'Tuyến / cảng đến', PORTS),
+    select('route', 'Tuyến / cảng đến', ['', ...ROUTES]),
     field('shipping', 'Hãng tàu'),
     field('vesselName', 'Tên tàu'),
     ...cutoffFields('CY Cut-off', 'Giờ CY'),
@@ -183,7 +182,7 @@ const MODULES = {
     field('name', 'Họ tên tài xế', 'text', required),
     field('phone', 'Số điện thoại', 'tel'),
     field('plate', 'Biển số xe'),
-    select('specialty', 'Tuyến chuyên chạy', ['Shanghai', 'Kobe', 'Busan', 'NHT', 'Nhiều tuyến', 'Khác']),
+    select('specialty', 'Tuyến chuyên chạy', [...ROUTES, 'Nhiều tuyến']),
     field('company', 'Đơn vị vận tải'),
     select('status', 'Trạng thái', ['Đang hoạt động', 'Đang chạy xe', 'Nghỉ', 'Tạm ngưng']),
     note
@@ -192,9 +191,9 @@ const MODULES = {
     field('date', 'Ngày điều xe', 'date', required),
     field('driver', 'Tài xế', 'text', required),
     field('plate', 'Biển số xe'),
-    select('route', 'Tuyến', TRIP_ROUTES),
+    select('route', 'Tuyến', ['', ...ROUTES]),
     field('container', 'Chọn container đã khai báo', 'container'),
-    select('task', 'Công việc', ['Ghép hàng', 'Lấy hàng nội địa', 'Để cont tại kho']),
+    select('task', 'Công việc', ['Lấy cont', 'Ghép hàng', 'Lấy hàng nội địa', 'Để cont tại kho']),
     field('from', 'Điểm đi'),
     field('to', 'Điểm đến'),
     field('time', 'Giờ dự kiến', 'time'),
@@ -205,7 +204,7 @@ const MODULES = {
     field('date', 'Ngày hạ cont', 'date', required),
     field('time', 'Giờ hạ', 'time'),
     field('container', 'Mã container', 'text', required),
-    select('route', 'Tuyến', TRIP_ROUTES),
+    select('route', 'Tuyến', ['', ...ROUTES]),
     field('driver', 'Tài xế'),
     field('plate', 'Biển số xe'),
     field('yard', 'Kho / bãi hạ'),
@@ -225,7 +224,8 @@ const TABS = [
 const $ = (selector, root = document) => root.querySelector(selector);
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ESCAPES[c]);
-const normalize = value => String(value ?? '').trim().toUpperCase();
+// So khớp mã: bỏ mọi khoảng trắng, không phân biệt hoa thường
+const normalize = value => String(value ?? '').normalize('NFC').replace(/[\s\u200B]+/g, '').toUpperCase();
 const pad = n => String(n).padStart(2, '0');
 const isoDate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const parseDate = s => new Date(`${s}T00:00:00`);
@@ -241,6 +241,7 @@ const state = {
   page: 'dashboard',
   rows: emptyRows(),
   search: '',
+  showUsedBookings: false,
   week: { start: weekStart, end: addDays(weekStart, 6) },
   signedIn: false
 };
@@ -331,13 +332,12 @@ async function saveRecord(module, id, values) {
     savedId = result.data.id;
   }
 
-  if (module === 'containers') {
+  if (module === 'containers' && data.status === STATUS_UNLOADED) {
     // Bản ghi chính đã lưu: lỗi ở bước phụ chỉ cảnh báo, tránh bấm Lưu lại gây trùng
     try {
-      if (data.status === STATUS_UNLOADED) await ensureUnloadHistory(savedId, data);
-      if (data.booking) await consumeBooking(data.booking);
+      await ensureUnloadHistory(savedId, data);
     } catch (error) {
-      alert('Container đã lưu nhưng chưa hoàn tất xử lý lịch sử hạ / Booking: ' + error.message);
+      alert('Container đã lưu nhưng chưa tạo được lịch sử hạ: ' + error.message);
     }
   }
 }
@@ -372,13 +372,10 @@ async function ensureUnloadHistory(containerId, data) {
 
 const findBooking = number => state.rows.bookings.find(b => normalize(b.booking) === normalize(number));
 
-// Booking đã gán cho container thì được xóa khỏi danh sách Booking
-async function consumeBooking(number) {
-  const booking = findBooking(number);
-  if (!booking) return;
-  const { error } = await deleteRecord('bookings', booking.id);
-  if (error) throw error;
-}
+// Mỗi Booking đi đúng 1 cont. Booking đã có cont thì được ẩn, không bị xóa
+const containerOf = number => normalize(number)
+  ? state.rows.containers.find(c => normalize(c.booking) === normalize(number)) : undefined;
+const isUsed = booking => Boolean(containerOf(booking.booking));
 
 async function removeRecord(module, id) {
   if (!confirm('Bạn có chắc muốn xóa bản ghi này?')) return;
@@ -387,12 +384,32 @@ async function removeRecord(module, id) {
   await reload();
 }
 
+/* ───────── Container đã hạ ───────── */
+function hasHistory(container) {
+  const code = normalize(container.code);
+  return state.rows.unloads.some(h => String(h.containerRecordId || '') === String(container.id)
+    || (!h.containerRecordId && code && normalize(h.container) === code));
+}
+// Chưa có lịch sử thì vẫn hiện để không bị thất lạc
+const isArchived = c => c.status === STATUS_UNLOADED && hasHistory(c);
+
+// Trả cont đã hạ nhầm về lại danh sách
+async function restoreContainer(historyId) {
+  const history = findRow('unloads', historyId);
+  const container = history && findRow('containers', history.containerRecordId);
+  if (!container || !confirm(`Trả cont ${container.code} về danh sách và xóa dòng lịch sử này?`)) return;
+  const { id, unloadHistoryId, ...data } = container;
+  const updated = await updateRecord('containers', id, { ...data, status: 'Đã lấy cont' });
+  if (updated.error) return alert('Không trả về được: ' + updated.error.message);
+  const removed = await deleteRecord('unloads', historyId);
+  if (removed.error) alert('Chưa xóa được lịch sử: ' + removed.error.message);
+  await reload();
+}
+
 /* ───────── Cảnh báo ───────── */
 function getAlerts() {
   const list = [];
-  const { containers, unloads } = state.rows;
-  const historyIds = new Set(unloads.map(h => String(h.containerRecordId || '')));
-  const historyCodes = new Set(unloads.map(h => normalize(h.container)));
+  const { containers } = state.rows;
 
   // Chỉ cảnh báo CY Cut-off; SI chỉ lưu giờ, không cảnh báo
   containers.forEach(c => {
@@ -410,8 +427,7 @@ function getAlerts() {
   // Đối chiếu với lịch sử hạ thực tế, theo mã liên kết hoặc mã container
   containers.forEach(c => {
     if (c.status !== STATUS_UNLOADED) return;
-    const code = normalize(c.code);
-    if (historyIds.has(String(c.id)) || (code && historyCodes.has(code))) return;
+    if (hasHistory(c)) return;
     list.push({ key: `${c.id}|history`, level: 'warn', title: MISSING_HISTORY, detail: c.code || 'Container chưa có mã' });
   });
 
@@ -453,22 +469,51 @@ function tableHTML(module) {
   const columns = columnsOf(module);
   const keyword = state.search.trim().toLowerCase();
   const searchable = MODULES[module].fields.map(f => f.name);
-  const data = state.rows[module].filter(row =>
+  const isBooking = module === 'bookings';
+  // Khi đang tìm kiếm thì tìm cả Booking đã đủ cont
+  const source = isBooking && !state.showUsedBookings && !keyword
+    ? state.rows.bookings.filter(b => !isUsed(b))
+    : module === 'containers' ? state.rows.containers.filter(c => !isArchived(c))
+    : state.rows[module];
+  const data = source.filter(row =>
     !keyword || searchable.some(name => String(row[name] ?? '').toLowerCase().includes(keyword)));
 
-  const body = data.map(row => `<tr>
+  const rowHTML = row => `<tr>
     ${columns.map(f => `<td>${f.name === 'status' ? statusTag(row.status) : esc(row[f.name] || '—')}</td>`).join('')}
+    ${isBooking ? `<td>${esc(containerOf(row.booking)?.code || '—')}</td>` : ''}
     <td><div class="actions" data-id="${esc(row.id)}">
       <button class="link" data-action="edit">Sửa</button>
       ${module === 'containers' ? '<button class="link" data-action="dispatch">Điều phối</button>' : ''}
       <button class="link" data-action="delete">Xóa</button>
-    </div></td></tr>`).join('');
+    ${module === 'unloads' && findRow('containers', row.containerRecordId) ? '<button class="link" data-action="restore">Trả về</button>' : ''}
+    </div></td></tr>`;
+  const body = module === 'containers' ? weekGroupsHTML(data, rowHTML, columns.length + 1) : data.map(rowHTML).join('');
 
-  const emptyText = keyword ? 'Không tìm thấy bản ghi phù hợp.' : 'Chưa có dữ liệu. Nhấn “Thêm mới” để bắt đầu.';
+  const emptyText = keyword ? 'Không tìm thấy bản ghi phù hợp.'
+    : isBooking && state.rows.bookings.length ? 'Tất cả Booking đã có cont.' : 'Chưa có dữ liệu. Nhấn “Thêm mới” để bắt đầu.';
   return `<div class="tablewrap"><table>
-    <thead><tr>${columns.map(f => `<th>${f.label}</th>`).join('')}<th>Thao tác</th></tr></thead>
-    <tbody>${body || `<tr><td colspan="${columns.length + 1}" class="empty">${emptyText}</td></tr>`}</tbody>
+    <thead><tr>${columns.map(f => `<th>${f.label}</th>`).join('')}${isBooking ? '<th>Mã cont</th>' : ''}<th>Thao tác</th></tr></thead>
+    <tbody>${body || `<tr><td colspan="${columns.length + (isBooking ? 2 : 1)}" class="empty">${emptyText}</td></tr>`}</tbody>
   </table></div><p class="muted small">${data.length} bản ghi</p>`;
+}
+
+const shortDate = s => s.split('-').reverse().join('/');
+
+// Nhóm theo tuần (Thứ 2 – Chủ nhật) của CY Cut-off, tuần gần nhất ở trên
+function weekGroupsHTML(data, rowHTML, span) {
+  const key = c => `${c.cutoff || '9999'} ${c.cutoffTime || ''}`;
+  const groups = new Map();
+  [...data].sort((a, b) => key(a).localeCompare(key(b))).forEach(c => {
+    const week = c.cutoff ? mondayOf(c.cutoff) : '';
+    if (!groups.has(week)) groups.set(week, []);
+    groups.get(week).push(c);
+  });
+  return [...groups].map(([week, list]) => {
+    const label = week
+      ? `Tuần ${shortDate(week)} – ${shortDate(addDays(week, 6))}${week === mondayOf(today()) ? ' (tuần này)' : ''}`
+      : 'Chưa có CY Cut-off';
+    return `<tr><th colspan="${span}">📅 ${label} · ${list.length} cont</th></tr>${list.map(rowHTML).join('')}`;
+  }).join('');
 }
 
 const VIEWS = {
@@ -511,8 +556,8 @@ const VIEWS = {
     const { start, end } = state.week;
     // Mỗi bản ghi hạ thành công tương ứng một cont và chỉ được đếm vào một tuyến
     const records = state.rows.unloads.filter(u => u.date >= start && u.date <= end && u.status === RESULT_SUCCESS);
-    const counts = new Map(['Shanghai', 'Kobe', 'Busan', 'NHT', 'Khác'].map(r => [r, 0]));
-    records.forEach(u => { const r = u.route || 'Khác'; counts.set(r, (counts.get(r) || 0) + 1); });
+    const counts = new Map(ROUTES.map(r => [r, 0]));
+    records.forEach(u => { const r = u.route || 'Chưa chọn tuyến'; counts.set(r, (counts.get(r) || 0) + 1); });
     const percent = n => records.length ? Math.round(n / records.length * 100) : 0;
 
     return `${heading('Thống kê số cont theo tuần', 'Tổng hợp số container đã hạ thành công và phân bổ theo từng tuyến')}
@@ -560,6 +605,7 @@ const VIEWS = {
         <div class="panelhead"><span class="muted small">Dữ liệu đồng bộ giữa các thành viên</span>
           <button class="btn primary" data-action="add">＋ Thêm mới</button></div>
         <div class="toolbar"><input id="search" type="search" placeholder="Tìm kiếm..." value="${esc(state.search)}"></div>
+        ${module === 'bookings' ? `<p class="small muted"><label><input id="showused" type="checkbox" style="width:auto" ${state.showUsedBookings ? 'checked' : ''}> Hiện cả Booking đã có cont (${state.rows.bookings.filter(isUsed).length})</label></p>` : ''}
         <div id="results">${tableHTML(module)}</div>
       </div>`;
   }
@@ -602,7 +648,7 @@ function containerPicker(record) {
   const list = state.rows.containers;
   const chosen = list.find(c => String(c.id) === String(record.containerRecordId) && (c.code || '') === record.container)
     || (record.container ? list.find(c => c.code === record.container) : null);
-  const options = list.map(c => optionHTML(c.code || '', c === chosen,
+  const options = list.filter(c => !isArchived(c) || c === chosen).map(c => optionHTML(c.code || '', c === chosen,
     `${c.code || 'Chưa có mã'} · ${c.route || 'Chưa có tuyến'} · ${c.status || ''}`, `data-id="${esc(c.id)}"`));
   // Giữ lại mã cũ nếu container đó không còn trong danh sách
   if (record.container && !chosen) options.push(optionHTML(record.container, true));
@@ -615,13 +661,13 @@ function inputHTML(f, record) {
     case 'select': {
       // Giá trị cũ không còn trong danh sách vẫn được giữ, không bị ghi đè
       const options = value && !f.options.includes(value) ? [...f.options, value] : f.options;
-      return `<select name="${f.name}">${options.map(o => optionHTML(o, o === value)).join('')}</select>`;
+      return `<select name="${f.name}">${options.map(o => optionHTML(o, o === value, o || '-- Chọn --')).join('')}</select>`;
     }
     case 'container':
       return containerPicker(record);
     case 'bookingref':
       return `<input name="${f.name}" list="bookingOptions" value="${esc(value)}" placeholder="Nhập hoặc chọn số Booking" autocomplete="off">
-        <datalist id="bookingOptions">${state.rows.bookings.map(b => `<option value="${esc(b.booking)}"></option>`).join('')}</datalist>
+        <datalist id="bookingOptions">${state.rows.bookings.filter(b => !isUsed(b)).map(b => `<option value="${esc(b.booking)}"></option>`).join('')}</datalist>
         <div id="bookingMsg" class="small muted">Nhập số Booking đã khai báo để tự điền thông tin tàu và Cut-off.</div>`;
     case 'textarea':
       return `<textarea name="${f.name}" rows="3">${esc(value)}</textarea>`;
@@ -680,6 +726,23 @@ function openForm(module, id = null, prefill = {}) {
       else if (option.dataset.id) values.containerRecordId = option.dataset.id;
     }
 
+    if (module === 'bookings' && state.rows.bookings.some(b =>
+      String(b.id) !== String(id) && normalize(b.booking) === normalize(values.booking))) {
+      alert('Số Booking này đã tồn tại. Hãy sửa Booking cũ (tick “Hiện cả Booking đã có cont” nếu không thấy).');
+      button.disabled = false;
+      return;
+    }
+
+    // Chỉ kiểm tra khi đổi số Booking, để vẫn sửa được dữ liệu cũ
+    if (module === 'containers' && normalize(values.booking) !== normalize(record.booking)) {
+      const other = containerOf(values.booking);
+      if (other && String(other.id) !== String(id)) {
+        alert(`Booking này đã gán cho cont ${other.code}. Mỗi Booking chỉ đi 1 cont.`);
+        button.disabled = false;
+        return;
+      }
+    }
+
     setSync('Đang lưu…');
     try {
       await saveRecord(module, id, values);
@@ -716,13 +779,14 @@ $('#app').addEventListener('click', event => {
     case 'add': return openForm(state.page);
     case 'edit': return openForm(state.page, id);
     case 'delete': return removeRecord(state.page, id);
+    case 'restore': return restoreContainer(id);
     case 'quick': return openQuickAdd();
     case 'reload': return manualReload();
     case 'dispatch': {
       const c = findRow('containers', id);
       if (c) openForm('dispatch', null, {
-        date: today(), container: c.code || '', containerRecordId: c.id, route: c.route || 'Khác',
-        driver: c.driver || '', plate: c.plate || '', status: 'Chờ điều xe'
+        date: today(), container: c.code || '', containerRecordId: c.id, route: c.route || '',
+        driver: c.driver || '', plate: c.plate || '', task: 'Lấy cont', status: 'Chờ điều xe'
       });
     }
   }
@@ -736,6 +800,10 @@ $('#app').addEventListener('input', event => {
 });
 
 $('#app').addEventListener('change', event => {
+  if (event.target.id === 'showused') {
+    state.showUsedBookings = event.target.checked;
+    return render();
+  }
   const key = event.target.dataset.week;
   if (!key || !event.target.value) return;
   const next = { ...state.week, [key]: event.target.value };
