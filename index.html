@@ -90,7 +90,7 @@ tr:last-child td{border:0}
 .wide td{overflow-wrap:break-word}
 .wide td b,.wide .nowrap{white-space:nowrap}
 .wide .sub{display:block;color:var(--muted);font-size:12px}
-.wide .cuttime{display:block;font-size:17px;font-weight:750;line-height:1.3;margin-top:2px;color:var(--ink);white-space:nowrap}
+.wide .cuttime{font-size:17px;font-weight:750;white-space:nowrap}
 .wide .tag{border-radius:8px}
 .wide .actions{flex-direction:column;align-items:flex-start;gap:4px}
 .wide .actions .link{text-align:left;white-space:nowrap}
@@ -186,6 +186,7 @@ const MODULES = {
     field('vesselName', 'Tên tàu'),
     ...cutoffFields('CY Cut-off', 'Giờ CY'),
     field('driver', 'Tài xế'),
+    field('plate', 'Biển số xe'),
     field('yard', 'Kho / bãi hạ'),
     select('status', 'Trạng thái', ['Chưa lấy cont', 'Đã lấy cont', 'Đang đóng hàng', STATUS_UNLOADED, 'Hạ bãi ngoài', 'Đã đóng hàng']),
     field('etd', 'ETD', 'date'),
@@ -195,6 +196,7 @@ const MODULES = {
   drivers: { title: 'Tài xế', icon: '♙', fields: [
     field('name', 'Họ tên tài xế', 'text', required),
     field('phone', 'Số điện thoại', 'tel'),
+    field('plate', 'Biển số xe'),
     select('specialty', 'Tuyến chuyên chạy', [...ROUTES, 'Nhiều tuyến']),
     field('company', 'Đơn vị vận tải'),
     select('status', 'Trạng thái', ['Đang hoạt động', 'Đang chạy xe', 'Nghỉ', 'Tạm ngưng']),
@@ -203,6 +205,7 @@ const MODULES = {
   dispatch: { title: 'Điều phối tài xế', icon: '🚛', fields: [
     field('date', 'Ngày điều xe', 'date', required),
     field('driver', 'Tài xế', 'text', required),
+    field('plate', 'Biển số xe'),
     select('route', 'Tuyến', ['', ...ROUTES]),
     field('container', 'Chọn container đã khai báo', 'container'),
     select('task', 'Công việc', ['Lấy cont', 'Ghép hàng', 'Lấy hàng nội địa', 'Để cont tại kho']),
@@ -218,6 +221,7 @@ const MODULES = {
     field('container', 'Mã container', 'text', required),
     select('route', 'Tuyến', ['', ...ROUTES]),
     field('driver', 'Tài xế'),
+    field('plate', 'Biển số xe'),
     field('yard', 'Kho / bãi hạ'),
     field('booking', 'Booking'),
     select('status', 'Kết quả', [RESULT_SUCCESS, 'Chờ hạ', 'Không hạ được', 'Đổi lịch']),
@@ -519,15 +523,15 @@ const shortDate = s => s.split('-').reverse().join('/');
 // Gộp các thông tin liên quan vào một cột để xem được toàn bộ
 const dateText = v => v ? `<span class="nowrap">${esc(shortDate(v))}</span>` : '—';
 const two = (first, second) => `${first}${second ? `<span class="sub">${second}</span>` : ''}`;
-const cutoffCell = (date, time) => `${dateText(date)}${time ? `<span class="cuttime">${esc(time)}</span>` : ''}`;
 const CONTAINER_COLUMNS = [
   ['Mã cont', c => `<b>${esc(c.code || '—')}</b>`],
   ['Booking', c => two(esc(c.booking || '—'), c.bookDelay === 'Delay' ? '<span class="tag bad">Delay</span>' : esc(c.bookDelay))],
   ['Ngày lấy', c => dateText(c.pickupDate)],
   ['Tuyến', c => esc(c.route || '—')],
   ['Hãng / Tên tàu', c => two(esc(c.shipping || '—'), esc(c.vesselName))],
-  ['CY Cut-off', c => cutoffCell(c.cutoff, c.cutoffTime)],
-  ['SI Cut-off', c => cutoffCell(c.siCutoff, c.siTime)],
+  ['CY Cut-off', c => dateText(c.cutoff)],
+  ['Giờ CY', c => c.cutoffTime ? `<span class="cuttime">${esc(c.cutoffTime)}</span>` : '—'],
+  ['SI Cut-off', c => two(dateText(c.siCutoff), esc(c.siTime))],
   ['Free điện', c => esc(c.freeElectricTime || '—')],
   ['Tài xế / Xe', c => two(esc(c.driver || '—'), esc(c.plate))],
   ['Kho / bãi', c => esc(c.yard || '—')],
