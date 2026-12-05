@@ -173,7 +173,7 @@ const MODULES = {
     field('shipping', 'Hãng tàu'),
     field('vesselName', 'Tên tàu'),
     select('route', 'Cảng đến', ['', ...ROUTES]),
-    ...cutoffFields('Ngày CY Cut-off', 'Giờ CY Cut-off'),
+    ...cutoffFields('Giờ CY Cut-off','Ngày CY Cut-off'),
     note
   ] },
   containers: { title: 'Container', icon: '▣', fields: [
@@ -184,7 +184,7 @@ const MODULES = {
     select('route', 'Tuyến / cảng đến', ['', ...ROUTES]),
     field('shipping', 'Hãng tàu'),
     field('vesselName', 'Tên tàu'),
-    ...cutoffFields('CY Cut-off', 'Giờ CY'),
+    ...cutoffFields('Giờ CY Cut-off','CY Cut-off'),
     field('driver', 'Tài xế'),
     field('plate', 'Biển số xe'),
     field('yard', 'Kho / bãi hạ'),
@@ -531,8 +531,8 @@ const CONTAINER_COLUMNS = [
   ['Hãng / Tên tàu', c => two(esc(c.shipping || '—'), esc(c.vesselName))],
   ['CY Cut-off', c => dateText(c.cutoff)],
   ['Giờ CY', c => c.cutoffTime ? `<span class="cuttime">${esc(c.cutoffTime)}</span>` : '—'],
-  ['SI Cut-off', c => two(dateText(c.siCutoff), esc(c.siTime))],
   ['Free điện', c => esc(c.freeElectricTime || '—')],
+  ['SI Cut-off', c => two(dateText(c.siCutoff), esc(c.siTime))],
   ['Tài xế / Xe', c => two(esc(c.driver || '—'), esc(c.plate))],
   ['Kho / bãi', c => esc(c.yard || '—')],
   ['ETD / ETA', c => two(dateText(c.etd), c.eta ? 'ETA ' + dateText(c.eta) : '')],
