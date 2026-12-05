@@ -90,7 +90,7 @@ tr:last-child td{border:0}
 .wide td{overflow-wrap:break-word}
 .wide td b,.wide .nowrap{white-space:nowrap}
 .wide .sub{display:block;color:var(--muted);font-size:12px}
-.wide .cuttime{font-size:13px;font-weight:750;white-space:nowrap}
+.wide .cuttime{font-size:17px;font-weight:750;white-space:nowrap}
 .wide .tag{border-radius:8px}
 .wide .actions{flex-direction:column;align-items:flex-start;gap:4px}
 .wide .actions .link{text-align:left;white-space:nowrap}
@@ -174,6 +174,8 @@ const MODULES = {
     field('vesselName', 'Tên tàu'),
     select('route', 'Cảng đến', ['', ...ROUTES]),
     ...cutoffFields('Ngày CY Cut-off', 'Giờ CY Cut-off'),
+    field('etd', 'ETD', 'date'),
+    field('eta', 'ETA', 'date'),
     note
   ] },
   containers: { title: 'Container', icon: '▣', fields: [
@@ -669,6 +671,100 @@ function render() {
   }
 }
 
+/* ───────── Đọc tin nhắn booking ───────── */
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const CARRIERS = ['ONE', 'EVERGREEN', 'MAERSK', 'MSC', 'CMA CGM', 'COSCO', 'OOCL', 'HAPAG', 'YANG MING', 'WAN HAI',
+  'SITC', 'KMTC', 'HMM', 'SINOKOR', 'HEUNG A', 'TS LINES', 'RCL', 'SM LINE', 'DONGJIN', 'NAMSUNG', 'PAN OCEAN', 'ZIM'];
+const PORT_PATTERNS = [['Kobe', /KOBE/i], ['Shanghai', /SHANGHAI|THƯỢNG HẢI/i], ['Busan', /BUSAN|PUSAN/i],
+  ['Yokohama', /YOKOHAMA/i], ['HongKong', /HONG ?KONG|\bHKG\b/i]];
+
+// Nhận dạng 06/12, 06-12-2026, 2026-12-06, 06 DEC, 06DEC26 (ngày đứng trước tháng)
+function readDate(text) {
+  let y, m, d, hit;
+  if ((hit = text.match(/\b(20\d\d)-(\d{1,2})-(\d{1,2})\b/))) [, y, m, d] = hit;
+  else if ((hit = text.match(new RegExp(`(?<!\\d)(\\d{1,2})[ \\-/]?(${MONTHS.join('|')})[A-Z]*(?:[ \\-/,]*(20\\d\\d|\\d\\d)(?![\\d:hH]))?`, 'i')))) {
+    [, d, m, y] = hit;
+    m = MONTHS.indexOf(m.toUpperCase()) + 1;
+  } else if ((hit = text.match(/(?<![\d/])(\d{1,2})[/.\-](\d{1,2})(?:[/.\-](20\d\d|\d\d))?(?![\d/])/))) [, d, m, y] = hit;
+  else return '';
+
+  const build = year => `${year}-${pad(+m)}-${pad(+d)}`;
+  let year = y ? (y.length === 2 ? 2000 + +y : +y) : new Date().getFullYear();
+  // Không ghi năm: ngày đã qua quá lâu thì hiểu là năm sau
+  if (!y && daysLeft(build(year)) < -180) year += 1;
+  const result = build(year);
+  const check = parseDate(result);
+  return !Number.isNaN(check.getTime()) && isoDate(check) === result ? result : '';
+}
+
+function readTime(text) {
+  const hit = text.match(/(?<![\d/.\-])([01]?\d|2[0-3])\s?(?::|[hH])\s?([0-5]\d)?(?!\d)/);
+  return hit ? `${pad(+hit[1])}:${hit[2] || '00'}` : '';
+}
+
+function parseBooking(message) {
+  const lines = message.normalize('NFC').split(/\r?\n/).map(l => l.replace(/\*/g, '').trim()).filter(Boolean);
+  const result = {};
+  const set = (name, value) => { if (value && !result[name]) result[name] = value; };
+  const after = (line, label) => {
+    const hit = line.match(label);
+    return hit ? line.slice(hit.index + hit[0].length).replace(/^[\s:：#.\-=]+/, '').trim() : null;
+  };
+
+  lines.forEach((line, i) => {
+    const booking = after(line, /\b(?:booking(?:\s*(?:no|number))?|bkg(?:\s*no)?|bk(?:\s*no)?|số\s*book(?:ing)?)(?![a-zà-ỹ])/i);
+    const code = booking?.match(/^[A-Z0-9]+(?:-[A-Z0-9]+)*/i)?.[0];
+    if (code && code.length >= 5 && /\d/.test(code)) set('booking', code.toUpperCase());
+
+    const vessel = after(line, /\b(?:vessel(?:\s*\/\s*voy(?:age)?)?(?:\s*name)?|vsl(?:\s*\/\s*voy)?|tên\s*tàu)(?![a-zà-ỹ])/i);
+    set('vesselName', vessel);
+    // Dòng chỉ ghi "TÀU <tên tàu>"
+    set('vesselName', line.match(/^tàu\s*[:\-]?\s+(?!(?:đi|đến|chạy|delay|name)(?![a-zà-ỹ]))(.+)$/i)?.[1]);
+
+    const carrier = after(line, /(?:\b(?:carrier|shipping\s*line)\b|hãng\s*tàu)/i);
+    set('shipping', carrier);
+
+    // CY / SI: lấy ngày giờ cùng dòng, nếu không có thì xem dòng kế
+    const take = (label, dateName, timeName) => {
+      const rest = after(line, label);
+      if (rest === null) return;
+      // Dòng có cả CY và SI thì chỉ lấy phần của nhãn đang xét
+      let part = rest.split(/\b(?:CY|SI)\b/i)[0];
+      if (!readDate(part) && !readTime(part) && lines[i + 1] && !/\b(CY|SI|ETD|ETA)\b/i.test(lines[i + 1])) part = lines[i + 1];
+      set(dateName, readDate(part));
+      set(timeName, readTime(part));
+    };
+    take(/\bCY(?:\s*(?:cut[\s\-]*off|closing(?:\s*time)?|cut))?\b|\bclosing\s*time\b/i, 'cutoff', 'cutoffTime');
+    take(/\bSI(?:\s*(?:cut[\s\-]*off|closing|cut))?\b|\bS\/I(?:\s*cut[\s\-]*off)?/i, 'siCutoff', 'siTime');
+
+    // ETD / ETA: lấy ngày đứng ngay sau nhãn đầu tiên
+    ['etd', 'eta'].forEach(name => {
+      const rest = after(line.replace(/\bPO\s+ET[AD]\b.*$/i, ''), new RegExp(`\\b${name}\\b`, 'i'));
+      if (rest !== null) set(name, readDate(rest.split(/\bET[AD]\b/i)[0]));
+    });
+
+    // "gate in after <ngày giờ>" chính là thời gian free điện
+    const gate = after(line, /gate[\s\-]*in\s*after/i);
+    set('freeElectricTime', gate);
+
+    if (/free/i.test(line) && /điện|plug|reefer|electric/i.test(line)) {
+      set('freeElectricTime', after(line, /free\s*(?:time\s*)?(?:điện|plug(?:[\s\-]*in)?|reefer|electric(?:ity)?)(?:\s*time)?/i) || line);
+    }
+  });
+
+  // Cảng đến: ưu tiên dòng ghi POD / cảng đến
+  const podLine = lines.find(l => /\bPOD\b|\bFPOD\b|destination|cảng\s*đến|discharg/i.test(l));
+  const port = PORT_PATTERNS.find(([, re]) => re.test(podLine ?? message.normalize('NFC')));
+  if (port) result.route = port[0];
+
+  // Không có nhãn hãng tàu: tìm tên hãng viết hoa trong tin nhắn
+  if (!result.shipping) {
+    result.shipping = CARRIERS.find(name => new RegExp(`\\b${name}\\b`, name === 'ONE' ? '' : 'i').test(message));
+    if (!result.shipping) delete result.shipping;
+  }
+  return result;
+}
+
 /* ───────── Biểu mẫu ───────── */
 const closeModal = () => { $('#modal').innerHTML = ''; };
 
@@ -718,7 +814,12 @@ function openForm(module, id = null, prefill = {}) {
   const defaults = !id && module === 'containers' ? { pickupDate: today() } : {};
   const record = { ...defaults, ...(id ? findRow(module, id) : {}), ...prefill };
 
-  openModal(`${id ? 'Chỉnh sửa' : 'Thêm'} ${m.title}`, `
+  const pasteBox = module === 'bookings' ? `<div style="margin-bottom:14px">
+      <label for="paste">📋 Dán tin nhắn booking vào đây</label>
+      <textarea id="paste" rows="5" placeholder="Dán nguyên tin nhắn, các ô bên dưới sẽ tự điền"></textarea>
+      <div id="pasteMsg" class="small muted">Kiểm tra lại các ô trước khi bấm Lưu.</div></div>` : '';
+
+  openModal(`${id ? 'Chỉnh sửa' : 'Thêm'} ${m.title}`, `${pasteBox}
     <div class="formgrid">${m.fields.map(f => `<div class="${f.type === 'textarea' ? 'full' : ''}">
       <label>${f.label}${f.required ? ' *' : ''}</label>${inputHTML(f, record)}</div>`).join('')}</div>
     <div class="foot"><button type="button" class="btn" data-close>Hủy</button>
@@ -728,6 +829,17 @@ function openForm(module, id = null, prefill = {}) {
   const control = name => formEl.elements.namedItem(name);
   const fill = (name, value) => { const el = control(name); if (el && value) el.value = value; };
 
+  if (module === 'bookings') {
+    $('#paste').addEventListener('input', event => {
+      const found = parseBooking(event.target.value);
+      Object.entries(found).forEach(([name, value]) => fill(name, value));
+      const labels = m.fields.filter(f => found[f.name]).map(f => f.label);
+      $('#pasteMsg').textContent = labels.length
+        ? `Đã điền: ${labels.join(', ')}. Hãy kiểm tra lại trước khi Lưu.`
+        : 'Chưa đọc được thông tin nào. Bạn nhập tay giúp nhé.';
+    });
+  }
+
   // Chỉ tự điền khi người dùng đổi lựa chọn, không ghi đè dữ liệu đã sửa tay khi mở lại
   if (module === 'containers') {
     control('booking').addEventListener('change', () => {
@@ -735,7 +847,7 @@ function openForm(module, id = null, prefill = {}) {
       if (!number) return;
       const booking = findBooking(number);
       if (booking) {
-        ['shipping', 'vesselName', 'route', 'siCutoff', 'siTime', 'cutoff', 'cutoffTime', 'freeElectricTime']
+        ['shipping', 'vesselName', 'route', 'siCutoff', 'siTime', 'cutoff', 'cutoffTime', 'freeElectricTime', 'etd', 'eta']
           .forEach(name => fill(name, booking[name]));
       }
       $('#bookingMsg').textContent = booking
