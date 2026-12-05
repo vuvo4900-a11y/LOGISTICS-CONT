@@ -90,6 +90,7 @@ tr:last-child td{border:0}
 .wide td{overflow-wrap:break-word}
 .wide td b,.wide .nowrap{white-space:nowrap}
 .wide .sub{display:block;color:var(--muted);font-size:12px}
+.wide .cuttime{display:block;font-size:17px;font-weight:750;line-height:1.3;margin-top:2px;color:var(--ink);white-space:nowrap}
 .wide .tag{border-radius:8px}
 .wide .actions{flex-direction:column;align-items:flex-start;gap:4px}
 .wide .actions .link{text-align:left;white-space:nowrap}
@@ -217,7 +218,7 @@ const MODULES = {
     field('container', 'Mã container', 'text', required),
     select('route', 'Tuyến', ['', ...ROUTES]),
     field('driver', 'Tài xế'),
-        field('yard', 'Kho / bãi hạ'),
+    field('yard', 'Kho / bãi hạ'),
     field('booking', 'Booking'),
     select('status', 'Kết quả', [RESULT_SUCCESS, 'Chờ hạ', 'Không hạ được', 'Đổi lịch']),
     note
@@ -518,14 +519,15 @@ const shortDate = s => s.split('-').reverse().join('/');
 // Gộp các thông tin liên quan vào một cột để xem được toàn bộ
 const dateText = v => v ? `<span class="nowrap">${esc(shortDate(v))}</span>` : '—';
 const two = (first, second) => `${first}${second ? `<span class="sub">${second}</span>` : ''}`;
+const cutoffCell = (date, time) => `${dateText(date)}${time ? `<span class="cuttime">${esc(time)}</span>` : ''}`;
 const CONTAINER_COLUMNS = [
   ['Mã cont', c => `<b>${esc(c.code || '—')}</b>`],
   ['Booking', c => two(esc(c.booking || '—'), c.bookDelay === 'Delay' ? '<span class="tag bad">Delay</span>' : esc(c.bookDelay))],
   ['Ngày lấy', c => dateText(c.pickupDate)],
   ['Tuyến', c => esc(c.route || '—')],
   ['Hãng / Tên tàu', c => two(esc(c.shipping || '—'), esc(c.vesselName))],
-  ['CY Cut-off', c => two(dateText(c.cutoff), esc(c.cutoffTime))],
-  ['SI Cut-off', c => two(dateText(c.siCutoff), esc(c.siTime))],
+  ['CY Cut-off', c => cutoffCell(c.cutoff, c.cutoffTime)],
+  ['SI Cut-off', c => cutoffCell(c.siCutoff, c.siTime)],
   ['Free điện', c => esc(c.freeElectricTime || '—')],
   ['Tài xế / Xe', c => two(esc(c.driver || '—'), esc(c.plate))],
   ['Kho / bãi', c => esc(c.yard || '—')],
